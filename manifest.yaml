@@ -1,0 +1,39 @@
+schema_version: "1.2"
+plugin_id: "lifeboat"
+name: "怒海求生"
+version: "0.1.0"
+engine_api_version: ">=1.0.0,<2.0.0"
+author: "AI Tabletop Engine contributors"
+license: "插件代码 MIT；游戏与牌面美术版权归原权利人"
+description: "船头挑补给，船尾定航线。与心爱之人和仇敌共渡海难，第四只海鸥出现时结算生存、爱恨与财宝。含哈特医生、黄夫人和天气扩展。"
+tags: ["怒海求生", "Lifeboat", "谈判", "手牌", "隐藏目标"]
+category: "card_board"
+kind: "wasm"
+wasm_entry: "plugin.wasm"
+sandbox_limits:
+  max_memory_mb: 16
+  max_fuel_per_call: 20000000
+players:
+  min: 4
+  max: 8
+modes:
+  supports_local_solo: true
+  supports_remote_multiplayer: true
+  supports_all_ai_sim: true
+  requires_ai_gm: false
+capabilities:
+  floor_modes: ["sequential", "open_floor"]
+  channels: ["public"]
+  guest_install_required: false
+permissions:
+  network_access: false
+  filesystem_scope: "plugin_assets_ro"
+ui:
+  sandbox_bundle:
+    panels:
+      boat:
+        entry: ui_bundle/index.html
+      logbook:
+        entry: ui_bundle/logbook.html
+integrity:
+  content_sha256: null

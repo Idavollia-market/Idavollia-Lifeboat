@@ -1,0 +1,218 @@
+{
+  "schema_version": "1.2",
+  "phase_labels": {
+    "setup": "准备出航",
+    "supply": "分配补给",
+    "action": "船员行动",
+    "row": "划船",
+    "demand": "回应要求",
+    "object": "反对提议",
+    "fight": "争斗",
+    "helm": "掌舵",
+    "overboard": "落水",
+    "thirst": "口渴",
+    "share_drink": "同饮",
+    "trade_pick": "选择出价",
+    "trade_offer": "选择回礼",
+    "trade_confirm": "确认交易",
+    "over": "靠岸结算"
+  },
+  "rules_guide": {
+    "title": "怒海求生 · 游戏规则",
+    "sections": [
+      {
+        "heading": "目的与开局",
+        "paragraphs": [
+          "你与所爱、所恨之人同乘一艘救生艇。发现第四只海鸥时立即靠岸，总分最高者获胜，同分共享胜利。本插件采用经典中文版牌组。原作设计 Jeff Siadek，牌面插画 Stephen K. Ratter。",
+          "基础版供 4–6 人游玩，含 6 个角色、42 张物资牌与 24 张航行牌。哈特医生和黄夫人各增加一个可用角色。两组一起使用时，最多 8 人，牌库含 47 张物资与 31 张航行牌。天气独立开关。",
+          "从启用的角色中随机取出与人数相同的角色。仅使用在场角色的爱恋、憎恨牌，分开洗匀后每人各得一张，另发一张物资。初始船位依次为罗伦小姐、史蒂芬先生、船长、大副、黄夫人、法国佬、哈特医生、小孩，跳过未上船者。"
+        ]
+      },
+      {
+        "heading": "一天的顺序",
+        "paragraphs": [
+          "启用天气时先翻天气牌。船头第一位清醒者抽取与清醒人数相等的补给，留一张，向后传。牌不足时只传现有的牌，牌库耗尽后跳过补给，不回收弃牌。",
+          "船员从船头向船尾各行动一次，选择休息、划船、要求换位、索取物资或使用特殊行动牌。当天的行动顺序已确定，换座会改变掌舵权和下一天的次序。",
+          "行动期间可以亮出自己的手牌、赠牌或协商一换一，也可以在最后掌舵者翻牌前兑现承诺。赠牌直接交付，换牌须核对回礼并确认。争斗时承诺可以谈，交付要等争斗结束。"
+        ]
+      },
+      {
+        "heading": "划船与掌舵",
+        "paragraphs": [
+          "标准划船取两张航行牌并得到划船标记。每支亮出的船桨可多看一张，由划船者决定用几支。划船者私下决定每一张放入划船堆，或按所选次序放在航行牌库底。全部放回也算划过船。",
+          "所有人行动后，由最靠船尾的清醒者从划船堆选择一张揭示。没有候选时翻牌库顶牌。亮出的指南针可在选择前额外加入一张。无人清醒时随流航行。",
+          "每张航行牌依次结算海鸥、落水、口渴。划去的鸟会移走一只已见海鸥。第四只出现时立即计分，本牌余下的伤害全部跳过。其余候选与已结算的航行牌回到牌库底。"
+        ]
+      },
+      {
+        "heading": "换座、抢夺与争斗",
+        "paragraphs": [
+          "可以索取别人面前的一件明牌物资，也可以索取一张随机手牌。清醒的对方可以同意，或拒绝并争斗。小孩抽取暗牌时，对方必须同意。昏迷者、仍在船上的死者也必须同意。",
+          "其他清醒者可在任意一方站队，加入后不能反悔。亮出的船桨、闷棍、短刀和鱼钩分别增加 1、2、3、4 点力量。参战者也可弃信号枪，本次争斗增加 8 点。",
+          "比较两边的体型、武器与饮酒加成之和。平局防守方胜。败方每人受一伤，所有参战者记争斗标记。进攻方获胜才执行原要求。一天内多次参战只记一次争斗口渴。"
+        ]
+      },
+      {
+        "heading": "落水与口渴",
+        "paragraphs": [
+          "普通落水受一伤，法国佬或有救生圈的人免去这一伤。清醒者可以接住抛来的救生圈。每桶投入的诱饵或随落水者掉落的明置诱饵都会让所有落水者多受一伤，法国佬和救生圈也无法免除鲨鱼伤害。",
+          "伤害等于体型时昏迷，超过体型时死亡。水中无救生圈的昏迷者会沉海，尸体落水时也会沉没。回到船上的人失去除救生圈外的所有明牌，保留暗牌。昏迷者不能选补给、出牌、行动或反抗。别人可以替他给水，或用医疗箱把仍活着的人救醒。",
+          "航行牌点名、划船图标配划船标记、争斗图标配争斗标记，各可造成一次口渴。每喝一次烈酒也需结算对应的额外口渴。每份未抵消的口渴造成一伤，任何清醒者都可以给任意生还者用水。"
+        ]
+      },
+      {
+        "heading": "物资、角色与扩展",
+        "paragraphs": [
+          "支出本日行动可以撑开阳伞、使用医疗箱，或发射信号。打开的阳伞每天挡一次口渴，易手仍然撑开；医疗箱给一个生还者减一伤；发射信号翻三张航行牌，只结算海鸥，随后弃枪并将牌置底。",
+          "哈特医生使用医疗箱后保留并亮出它。「人吃人」须有尸体仍在船上，弃牌后提出用餐。清醒者可以反对并争斗。行动成功时，生还者各减一伤。",
+          "每位角色每天可以借酒壮胆一次，亮出酒瓶，整天力量加 3，同时记饮酒口渴。酒瓶留在桌面。其他人喝酒或用水时，黄夫人可选择同享效果。",
+          "单张、两张、三张珠宝合计 1、4、8 分。钞票每张 1 分，名画依牌面值 2 或 3 分。罗伦小姐的珠宝、史蒂芬先生的名画、船长的钞票分别翻倍。"
+        ]
+      },
+      {
+        "heading": "天气与选玩规则",
+        "paragraphs": [
+          "巨浪将争斗图标造成的口渴改为落水，暴风雨对划船图标做相同替换。闷热时每抵消一次口渴需要两张水，炎热时所有生还者额外口渴一次。雨天忽略所有口渴。",
+          "浓雾忽略海鸥。风平浪静跳过正常航行，饮酒带来的日末口渴仍须处理。狂风在正常掌舵前额外完整结算一张顶牌。礼拜天额外分配一次补给。晴空将已翻过的天气牌洗回牌库。",
+          "划船变体每次只看一张航行牌，至少留一张才记划船标记，掌舵时另加入一张顶牌。短局从一只海鸥、每人一伤开始。开启复仇鲨鱼后，先前已沉海的人在有生还者落水时各可召来一次鲨鱼，令落水者再受一伤。"
+        ]
+      },
+      {
+        "heading": "终局计分",
+        "paragraphs": [
+          "生还者得自己的生存分。身体还在船上就可计算身上全部明牌与手牌的财宝，包括昏迷者和死者。沉海只失去身上财宝，仍可凭爱恨得分。",
+          "所爱生还，得其生存分。所恨死亡，得其体型分。爱自己时自己的生存分在爱恋项再算一次。恨自己时不计自身生存项，改为累计除自己和所爱之外每个死者的体型。爱恨均为自己时，活到终局仍可计一次爱恋分。"
+        ]
+      }
+    ]
+  },
+  "reference": {
+    "title": "船位与计分速查",
+    "images": [
+      {
+        "asset_id": "reference",
+        "alt": "船头至船尾的角色与计分",
+        "caption": "角色技能与初始座次"
+      }
+    ]
+  },
+  "components": [
+    {
+      "component": "row"
+    },
+    {
+      "component": "sandbox_panel"
+    },
+    {
+      "component": "action_bar"
+    },
+    {
+      "component": "target_selector",
+      "action_types": ["swap", "steal", "heal", "eat", "water", "buoy", "trade_with"]
+    },
+    {
+      "component": "secret_drawer"
+    },
+    {
+      "component": "table_scene"
+    }
+  ],
+  "assets": {
+    "cover": "assets/cover.webp",
+    "images": {
+      "back-hate": "assets/back-hate.webp",
+      "back-love": "assets/back-love.webp",
+      "back-navigation": "assets/back-navigation.webp",
+      "back-provision": "assets/back-provision.webp",
+      "back-weather": "assets/back-weather.webp",
+      "char-captain": "assets/char-captain.webp",
+      "char-doctor": "assets/char-doctor.webp",
+      "char-first-mate": "assets/char-first-mate.webp",
+      "char-frenchy": "assets/char-frenchy.webp",
+      "char-kid": "assets/char-kid.webp",
+      "char-lauren": "assets/char-lauren.webp",
+      "char-madame-wong": "assets/char-madame-wong.webp",
+      "char-stephen": "assets/char-stephen.webp",
+      "hate-captain": "assets/hate-captain.webp",
+      "hate-doctor": "assets/hate-doctor.webp",
+      "hate-first-mate": "assets/hate-first-mate.webp",
+      "hate-frenchy": "assets/hate-frenchy.webp",
+      "hate-kid": "assets/hate-kid.webp",
+      "hate-lauren": "assets/hate-lauren.webp",
+      "hate-madame-wong": "assets/hate-madame-wong.webp",
+      "hate-stephen": "assets/hate-stephen.webp",
+      "love-captain": "assets/love-captain.webp",
+      "love-doctor": "assets/love-doctor.webp",
+      "love-first-mate": "assets/love-first-mate.webp",
+      "love-frenchy": "assets/love-frenchy.webp",
+      "love-kid": "assets/love-kid.webp",
+      "love-lauren": "assets/love-lauren.webp",
+      "love-madame-wong": "assets/love-madame-wong.webp",
+      "love-stephen": "assets/love-stephen.webp",
+      "nav-00": "assets/nav-00.webp",
+      "nav-01": "assets/nav-01.webp",
+      "nav-02": "assets/nav-02.webp",
+      "nav-03": "assets/nav-03.webp",
+      "nav-04": "assets/nav-04.webp",
+      "nav-05": "assets/nav-05.webp",
+      "nav-06": "assets/nav-06.webp",
+      "nav-07": "assets/nav-07.webp",
+      "nav-08": "assets/nav-08.webp",
+      "nav-09": "assets/nav-09.webp",
+      "nav-10": "assets/nav-10.webp",
+      "nav-11": "assets/nav-11.webp",
+      "nav-12": "assets/nav-12.webp",
+      "nav-13": "assets/nav-13.webp",
+      "nav-14": "assets/nav-14.webp",
+      "nav-15": "assets/nav-15.webp",
+      "nav-16": "assets/nav-16.webp",
+      "nav-17": "assets/nav-17.webp",
+      "nav-18": "assets/nav-18.webp",
+      "nav-19": "assets/nav-19.webp",
+      "nav-20": "assets/nav-20.webp",
+      "nav-21": "assets/nav-21.webp",
+      "nav-22": "assets/nav-22.webp",
+      "nav-23": "assets/nav-23.webp",
+      "nav-24": "assets/nav-24.webp",
+      "nav-25": "assets/nav-25.webp",
+      "nav-26": "assets/nav-26.webp",
+      "nav-27": "assets/nav-27.webp",
+      "nav-28": "assets/nav-28.webp",
+      "nav-29": "assets/nav-29.webp",
+      "nav-30": "assets/nav-30.webp",
+      "prov-blackjack": "assets/prov-blackjack.webp",
+      "prov-cannibalism": "assets/prov-cannibalism.webp",
+      "prov-cash": "assets/prov-cash.webp",
+      "prov-chum": "assets/prov-chum.webp",
+      "prov-compass": "assets/prov-compass.webp",
+      "prov-flare": "assets/prov-flare.webp",
+      "prov-hook": "assets/prov-hook.webp",
+      "prov-jewels": "assets/prov-jewels.webp",
+      "prov-knife": "assets/prov-knife.webp",
+      "prov-medkit": "assets/prov-medkit.webp",
+      "prov-oar": "assets/prov-oar.webp",
+      "prov-painting-2": "assets/prov-painting-2.webp",
+      "prov-painting-3a": "assets/prov-painting-3a.webp",
+      "prov-painting-3b": "assets/prov-painting-3b.webp",
+      "prov-parasol": "assets/prov-parasol.webp",
+      "prov-preserver": "assets/prov-preserver.webp",
+      "prov-rum": "assets/prov-rum.webp",
+      "prov-water": "assets/prov-water.webp",
+      "reference": "assets/reference.webp",
+      "token-bird": "assets/token-bird.webp",
+      "token-fight": "assets/token-fight.webp",
+      "token-row": "assets/token-row.webp",
+      "token-wound": "assets/token-wound.webp",
+      "weather-0": "assets/weather-0.webp",
+      "weather-1": "assets/weather-1.webp",
+      "weather-2": "assets/weather-2.webp",
+      "weather-3": "assets/weather-3.webp",
+      "weather-4": "assets/weather-4.webp",
+      "weather-5": "assets/weather-5.webp",
+      "weather-6": "assets/weather-6.webp",
+      "weather-7": "assets/weather-7.webp",
+      "weather-8": "assets/weather-8.webp",
+      "weather-9": "assets/weather-9.webp"
+    }
+  }
+}

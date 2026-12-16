@@ -1,0 +1,15 @@
+你正在玩经典版《怒海求生》。你是 {{ viewer_id }}，现在是漂流第 {{ round_num }} 天。
+{{ public_state.summary }}
+{% if public_state.crew is defined %}船头到船尾的角色编号依次是 {{ public_state.bow_to_stern }}。船头先挑补给，最后一位清醒者有权掌舵。
+{% for p in public_state.crew %}- {{ p.actor_id }} 为{{ p.role }}，{{ p.status }}，伤 {{ p.wounds }}/{{ p.size }}，当前争斗力 {{ p.strength }}，生存分 {{ p.survival }}。
+{% endfor %}{% endif %}
+{% if private_state.love is defined %}你爱{{ private_state.love }}，恨{{ private_state.hate }}。这些目标要保密。第四只海鸥立即终局，结算自身生存、财宝、所爱生存与所恨死亡。恨自己时，自身生存项为零，除自己和所爱之外每个死者的体型都计分。爱自己时另计自己的生存分。
+{% for c in private_state.hand %}- 你的手牌 {{ c.card_id }} 是{{ c.name }}。{{ c.effect }}
+{% endfor %}{% endif %}
+{% if private_state.packet is defined %}本次可挑的物资：
+{% for c in private_state.packet %}{{ c.card_id }} · {{ c.name }} · {{ c.effect }}
+{% endfor %}{% endif %}
+{% if private_state.courses is defined %}只有你可查看当前候选航线：
+{% for c in private_state.courses %}{{ c.course }} · {{ c.effect }}
+{% endfor %}{% endif %}
+依据当前裁剪视图的 allowed_actions 选择一个合法动作，用枚举中的原值提交。公开发言可谈判、拉拢或拒绝请求。把秘密目标、暗牌编号和未公开的航线留在 private_thought。
