@@ -446,6 +446,10 @@ fn named_panels_follow_the_voyage_and_keep_native_actions_for_each_seat() {
     b.start(Edition::Base, false, false, &mut Seed(7), &mut vec![]);
     let seat = viewer(b.id(b.actor), ViewerAccess::Player);
     let playing = b.project(&seat);
+    assert!(playing.public_state.get("victory").is_none());
+    assert_eq!(playing.public_state["alive_ids"].as_array().unwrap().len(), b.crew.len());
+    assert!(playing.public_state["crew"][0]["hand_count"].is_number());
+    assert!(playing.public_state["crew"][0].get("ability").is_none());
     let ui = json!(playing.ui_directives);
     assert_eq!(ui[0], boat);
     assert_eq!(ui[1], json!({"component":"row","children":[logbook,bar]}));
@@ -492,7 +496,7 @@ fn named_panels_follow_the_voyage_and_keep_native_actions_for_each_seat() {
 }
 
 #[test]
-fn privacy_covers_views_context_events_and_off_turn_commands() {
+fn privacy_covers_views_events_and_off_turn_commands() {
     let mut b = Board::new("桌".into(), seats(6));
     let mut ev = vec![];
     b.start(Edition::Base, false, false, &mut Seed(55), &mut ev);
@@ -504,22 +508,18 @@ fn privacy_covers_views_context_events_and_off_turn_commands() {
         viewer(id, ViewerAccess::Spectator),
         viewer(b.id(other), ViewerAccess::Player),
     ] {
-        for data in [serde_json::to_value(b.project(&v)).unwrap(), b.context(&v)] {
-            let text = data.to_string();
-            assert!(!text.contains(&priv_id));
-            assert!(!text.contains(&packet_id));
-        }
+        let text = serde_json::to_string(&b.project(&v)).unwrap();
+        assert!(!text.contains(&priv_id));
+        assert!(!text.contains(&packet_id));
     }
     assert!(
         b.project(&viewer(id, ViewerAccess::Spectator))
             .allowed_actions
             .is_empty()
     );
-    assert!(
-        b.context(&viewer(id, ViewerAccess::GameMaster))["private_state"]["crew"][id]
-            .get("packet")
-            .is_some()
-    );
+    let gm = b.project(&viewer(id, ViewerAccess::GameMaster));
+    assert!(gm.allowed_actions.is_empty());
+    assert!(gm.private_state["crew"][id].get("packet").is_some());
     for e in ev
         .iter()
         .filter(|e| e.event_type == "received" || e.event_type == "packet_seen")

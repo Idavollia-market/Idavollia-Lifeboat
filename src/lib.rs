@@ -17,7 +17,6 @@ mod view;
 
 use alloc::{collections::BTreeSet, vec::Vec};
 use plugin_sdk::{AtpPlugin, PluginRng, abi::*, export_plugin};
-use serde_json::Value;
 use state::Board;
 
 /// 怒海求生的无状态规则裁决器。
@@ -128,9 +127,6 @@ impl AtpPlugin for Lifeboat {
             &input.viewer,
             &input.step_events,
         ))
-    }
-    fn extract_agent_context(&self, input: ExtractAgentContextInput) -> Result<Value, AbiError> {
-        Ok(Board::decode(input.state.data)?.context(&input.viewer))
     }
     fn get_fallback_action(
         &self,
