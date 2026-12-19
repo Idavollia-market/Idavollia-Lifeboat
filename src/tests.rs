@@ -434,13 +434,11 @@ fn named_panels_follow_the_voyage_and_keep_native_actions_for_each_seat() {
     // 检查实际发往客户端的格式，连同免装客机仍需的标准操作与牌桌。
     let boat = json!({"component":"sandbox_panel","panel_id":"boat"});
     let logbook = json!({"component":"sandbox_panel","panel_id":"logbook"});
-    let bar = json!({"component":"action_bar"});
     let mut b = Board::new("桌".into(), seats(4));
     let setup = b.project(&viewer("p0", ViewerAccess::Player));
     let setup_ui = json!(setup.ui_directives);
     assert_eq!(setup_ui[0], boat);
-    assert_eq!(setup_ui[1], bar);
-    assert_eq!(setup_ui[2]["component"], "table_scene");
+    assert_eq!(setup_ui[1]["component"], "table_scene");
     assert!(!setup.allowed_actions.is_empty());
 
     b.start(Edition::Base, false, false, &mut Seed(7), &mut vec![]);
@@ -452,7 +450,7 @@ fn named_panels_follow_the_voyage_and_keep_native_actions_for_each_seat() {
     assert!(playing.public_state["crew"][0].get("ability").is_none());
     let ui = json!(playing.ui_directives);
     assert_eq!(ui[0], boat);
-    assert_eq!(ui[1], json!({"component":"row","children":[logbook,bar]}));
+    assert_eq!(ui[1], logbook);
     assert!(
         playing
             .ui_directives
@@ -484,7 +482,7 @@ fn named_panels_follow_the_voyage_and_keep_native_actions_for_each_seat() {
         let view = b.project(&viewer("observer", access));
         let ui = json!(view.ui_directives);
         assert_eq!(ui[0], boat);
-        assert_eq!(ui[1], json!({"component":"row","children":[logbook]}));
+        assert_eq!(ui[1], logbook);
         assert!(view.allowed_actions.is_empty());
         assert!(
             !view

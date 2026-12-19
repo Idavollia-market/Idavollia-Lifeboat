@@ -98,13 +98,7 @@
   },
   "components": [
     {
-      "component": "row"
-    },
-    {
       "component": "sandbox_panel"
-    },
-    {
-      "component": "action_bar"
     },
     {
       "component": "target_selector",

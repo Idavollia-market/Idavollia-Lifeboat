@@ -14,7 +14,7 @@
       <p id="exchange" hidden></p>
       <div id="commands"></div>
       <div id="decision" hidden>
-        <div id="fields"></div><button class="primary" id="commit" type="button">确认</button>
+        <div id="fields"></div><button class="primary" id="commit" type="button">预填</button>
       </div>
       <p id="error" role="alert" hidden></p>
     </section>
@@ -22,6 +22,8 @@
     <p id="last" aria-live="polite"></p>
   </main>
   <dialog id="detail"><div id="detail-body"></div><button id="close" type="button">收起</button></dialog>
+  <script src="./actions.js"></script>
+  <script src="./draft.js"></script>
   <script src="./panel.js"></script>
 </body>
 </html>

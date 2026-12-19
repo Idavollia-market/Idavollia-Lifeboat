@@ -198,18 +198,10 @@ impl Board {
         let mut ui = vec![UiDirective::NamedSandboxPanel {
             panel_id: "boat".into(),
         }];
-        if self.stage == Stage::Setup {
-            if !actions.is_empty() {
-                ui.push(UiDirective::ActionBar);
-            }
-        } else {
-            let mut children = vec![UiDirective::NamedSandboxPanel {
+        if self.stage != Stage::Setup {
+            ui.push(UiDirective::NamedSandboxPanel {
                 panel_id: "logbook".into(),
-            }];
-            if !actions.is_empty() {
-                children.push(UiDirective::ActionBar);
-            }
-            ui.push(UiDirective::Row { children });
+            });
         }
         ui.extend(selectors);
         if let Some(s) = seat

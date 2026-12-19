@@ -1,4 +1,4 @@
-/** 救生艇与船员手记。各页面独立接收当前视角投影、保存输入并向宿主提交动作。 */
+/** 救生艇与船员手记。各页面独立接收当前视角投影、保存输入并向宿主预填动作。 */
 const byId = (id) => document.getElementById(id)
 const root = document.querySelector('main')
 const boatPanel = root.dataset.panel === 'boat'
@@ -7,8 +7,15 @@ const phases = { setup: '准备出航', supply: '挑选补给', action: '船员�
   trade_pick: '提出交易', trade_offer: '选择回礼', trade_confirm: '确认交易', over: '靠岸' }
 let view
 let readOnly = true
-let pending = null
-let serial = 0
+const boatDraft = window.connectDraft((state, message) => {
+  byId('error').hidden = !message
+  byId('error').textContent = message
+  if (!state.action_type || allowed(state.action_type)) {
+    selected = state.action_type && Object.keys(state.payload || {}).length ? state.action_type : ''
+    formValues = { ...state.payload }
+  }
+  renderControls()
+})
 let selected = ''
 let formValues = {}
 let synchronized = ''
@@ -49,16 +56,12 @@ function allowed(kind) {
   return !readOnly && view.allowed_actions.find((a) => a.action_type === kind)
 }
 function submit(kind, payload) {
-  if (!allowed(kind) || pending) return
-  pending = root.dataset.panel + '-' + ++serial
-  byId('error').hidden = true
-  parent.postMessage({ type: 'action_submit', request_id: pending, action_type: kind,
-    payload, expected_phase_seq: view.phase_seq }, '*')
-  renderControls()
+  if (!allowed(kind) || boatDraft.busy) return
+  boatDraft.update(kind, payload)
 }
 function choose(kind, values = {}) {
   const action = allowed(kind)
-  if (!action || pending) return
+  if (!action || boatDraft.busy) return
   if (!Object.keys(action.payload_schema.properties).length) {
     submit(kind, {})
     return
@@ -74,7 +77,7 @@ function renderControls() {
   for (const action of actions) {
     const btn = button(action.label, () => choose(action.action_type))
     btn.setAttribute('aria-pressed', String(action.action_type === selected))
-    btn.disabled = !!pending
+    btn.disabled = boatDraft.busy
     bar.append(btn)
   }
   const action = allowed(selected)
@@ -95,13 +98,13 @@ function renderControls() {
     const old = choices.findIndex((o) => o.const === formValues[key])
     select.selectedIndex = Math.max(0, old)
     formValues[key] = choices[select.selectedIndex]?.const
-    select.disabled = !!pending
+    select.disabled = boatDraft.busy
     select.addEventListener('change', () => { formValues[key] = choices[select.selectedIndex].const })
     label.append(select)
     fields.append(label)
   }
-  form.querySelector('button').disabled = !!pending
-  form.querySelector('button').textContent = selected === 'embark' ? '出航' : '确认' + action.label
+  form.querySelector('button').disabled = boatDraft.busy
+  form.querySelector('button').textContent = '预填' + action.label
 }
 function renderBoat(table, state) {
   const crew = byId('crew')
@@ -250,7 +253,6 @@ window.addEventListener('message', ({ source, data }) => {
       synchronized = revision
       selected = ''
       formValues = {}
-      pending = null
       byId('error').hidden = true
       if (byId('detail').open) byId('detail').close()
       byId('detail-body').replaceChildren()
@@ -258,11 +260,6 @@ window.addEventListener('message', ({ source, data }) => {
     const table = projectedDirective('table_scene')
     if (boatPanel) renderBoatPanel(table, view.public_state)
     else renderLogbook(table, view.public_state)
-  } else if (data.type === 'action_result' && pending && data.request_id === pending) {
-    pending = null
-    byId('error').hidden = data.ok !== false
-    byId('error').textContent = data.error || '操作未生效，请按最新牌桌重新选择。'
-    renderControls()
   }
 })
 if (typeof ResizeObserver === 'function') {
