@@ -255,4 +255,4 @@ window.addEventListener('message', ({ source, data }) => {
 if (typeof ResizeObserver === 'function') {
   new ResizeObserver(() => parent.postMessage({ type: 'resize', height: Math.ceil(root.getBoundingClientRect().height) }, '*')).observe(root)
 }
-parent.postMessage({ type: 'ready' }, '*')
+parent.postMessage({ type: 'ready', replaces_table: true }, '*')
