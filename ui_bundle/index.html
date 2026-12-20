@@ -17,20 +17,9 @@
       <div id="crew"></div>
     </section>
     <section id="sea" aria-label="海况与牌堆" hidden></section>
-    <section id="setup" aria-label="出航设置" hidden>
-      <div class="section-head"><h2>准备出航</h2></div>
-      <p id="instruction" aria-live="polite"></p>
-      <div id="commands"></div>
-      <div id="decision" hidden>
-        <div id="fields"></div><button class="primary" id="commit" type="button">预填</button>
-      </div>
-      <p id="error" role="alert" hidden></p>
-    </section>
     <section id="results" hidden><h2>靠岸计分</h2><div id="ledger"></div></section>
   </main>
   <dialog id="detail"><div id="detail-body"></div><button id="close" type="button">收起</button></dialog>
-  <script src="./actions.js"></script>
-  <script src="./draft.js"></script>
   <script src="./panel.js"></script>
 </body>
 </html>

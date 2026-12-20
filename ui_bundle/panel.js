@@ -2,12 +2,12 @@
 const byId = (id) => document.getElementById(id)
 const root = document.querySelector('main')
 const boatPanel = root.dataset.panel === 'boat'
-const phases = { setup: '准备出航', supply: '挑选补给', action: '船员行动', row: '划船', demand: '回应要求',
+const phases = { supply: '挑选补给', action: '船员行动', row: '划船', demand: '回应要求',
   object: '阻止行动', fight: '争斗', helm: '掌舵', overboard: '落水', thirst: '口渴', share_drink: '同饮',
   trade_pick: '提出交易', trade_offer: '选择回礼', trade_confirm: '确认交易', over: '靠岸' }
 let view
 let readOnly = true
-const boatDraft = window.connectDraft((state, message) => {
+const boatDraft = !boatPanel && window.connectDraft((state, message) => {
   byId('error').hidden = !message
   byId('error').textContent = message
   if (!state.action_type || allowed(state.action_type)) {
@@ -207,19 +207,10 @@ function renderResults(state) {
   byId('ledger').replaceChildren(table)
 }
 function renderBoatPanel(table, state) {
-  const setup = view.phase === 'setup'
-  byId('subtitle').textContent = setup ? view.players.length + ' 位船员 · 准备出航'
-    : '漂流第 ' + view.round_num + ' 天 · ' + state.edition
+  byId('subtitle').textContent = '漂流第 ' + view.round_num + ' 天 · ' + state.edition
   byId('gulls').replaceChildren()
-  if (!setup) {
-    for (let i = 0; i < 4; i++) byId('gulls').append(image('token-bird', '', i >= state.gulls ? 'unseen' : ''))
-    byId('gulls').setAttribute('aria-label', '已发现 ' + state.gulls + ' 只海鸥')
-  }
-  byId('setup').hidden = !setup
-  if (setup) {
-    byId('instruction').textContent = state.summary
-    renderControls()
-  }
+  for (let i = 0; i < 4; i++) byId('gulls').append(image('token-bird', '', i >= state.gulls ? 'unseen' : ''))
+  byId('gulls').setAttribute('aria-label', '已发现 ' + state.gulls + ' 只海鸥')
   renderBoat(table, state)
   renderSea(table)
   renderResults(state)
@@ -231,15 +222,14 @@ function renderLogbook(table, state) {
   const secrets = projectedDirective('secret_drawer')
   byId('secret').hidden = !secrets?.entries?.length
   byId('secret').onclick = () => reveal(secrets.entries.map((s) => ({ asset_id: s.asset_id, alt: s.label, detail: s.content })))
-  const trade = view.private_state
-  const offer = [trade.offer && ('出价：' + trade.offer.name + ' · ' + trade.offer.effect),
-    trade.counter && ('回礼：' + trade.counter.name + ' · ' + trade.counter.effect)].filter(Boolean)
+  const offer = (secrets?.entries || []).filter(s => ['交易出价', '交易回礼'].includes(s.label))
+    .map(s => s.label + '：' + s.content)
   byId('exchange').hidden = !offer.length
   byId('exchange').textContent = offer.join(' · ')
   renderControls()
   renderCards(table)
 }
-byId('commit').addEventListener('click', () => {
+byId('commit')?.addEventListener('click', () => {
   submit(selected, { ...formValues })
 })
 byId('close').addEventListener('click', () => byId('detail').close())
@@ -253,7 +243,7 @@ window.addEventListener('message', ({ source, data }) => {
       synchronized = revision
       selected = ''
       formValues = {}
-      byId('error').hidden = true
+      if (!boatPanel) byId('error').hidden = true
       if (byId('detail').open) byId('detail').close()
       byId('detail-body').replaceChildren()
     }

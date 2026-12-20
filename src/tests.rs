@@ -3,7 +3,7 @@ use alloc::{collections::BTreeSet, format, vec, vec::Vec};
 use plugin_sdk::{AtpPlugin, PluginRng, abi::*};
 use serde_json::{Value, json};
 
-use crate::{Lifeboat, actions::Move, cards::*, state::*};
+use crate::{Lifeboat, cards::*, state::*};
 
 struct Seed(u64);
 impl PluginRng for Seed {
@@ -95,14 +95,7 @@ fn editions_deal_only_present_relationships_and_exact_print_runs() {
                 .all(|w| (b.crew[w[0]].role as u8) < (b.crew[w[1]].role as u8))
         );
     }
-    let b = Board::new("八人桌".into(), seats(8));
-    assert!(
-        b.command(
-            "p0",
-            &action("embark", json!({"edition":Edition::Base.label()}))
-        )
-        .is_err()
-    );
+    assert!(!Edition::Base.fits(8));
 }
 #[test]
 fn rowing_is_private_and_putting_both_back_counts_in_classic_rules() {
@@ -338,6 +331,26 @@ fn healing_trading_and_food_resume_the_correct_turn() {
     let kit = b.card_ref(6, 31);
     act(&mut b, "offer", json!({"card_id":kit}));
     act(&mut b, "counter", json!({"card_id":hand_id(22)}));
+    for id in ["p6", "p2", "p0"] {
+        let view = b.project(&viewer(id, ViewerAccess::Player));
+        if id == "p0" {
+            assert!(view.private_state.get("offer").is_none());
+            assert!(view.private_state.get("counter").is_none());
+            assert!(
+                !serde_json::to_string(&view.ui_directives)
+                    .unwrap()
+                    .contains("交易回礼")
+            );
+        } else {
+            assert_eq!(view.private_state["offer"]["kind"], Item::Medkit as u8);
+            assert_eq!(view.private_state["counter"]["kind"], Item::Cash as u8);
+            assert!(
+                serde_json::to_string(&view.ui_directives)
+                    .unwrap()
+                    .contains("交易回礼")
+            );
+        }
+    }
     act(&mut b, "accept_trade", json!({}));
     assert_eq!((b.actor, b.stage), (resume, Stage::Action));
     assert_eq!(b.crew[6].hand, [22]);
@@ -435,17 +448,14 @@ fn named_panels_follow_the_voyage_and_keep_native_actions_for_each_seat() {
     let boat = json!({"component":"sandbox_panel","panel_id":"boat"});
     let logbook = json!({"component":"sandbox_panel","panel_id":"logbook"});
     let mut b = Board::new("桌".into(), seats(4));
-    let setup = b.project(&viewer("p0", ViewerAccess::Player));
-    let setup_ui = json!(setup.ui_directives);
-    assert_eq!(setup_ui[0], boat);
-    assert_eq!(setup_ui[1]["component"], "table_scene");
-    assert!(!setup.allowed_actions.is_empty());
-
     b.start(Edition::Base, false, false, &mut Seed(7), &mut vec![]);
     let seat = viewer(b.id(b.actor), ViewerAccess::Player);
     let playing = b.project(&seat);
     assert!(playing.public_state.get("victory").is_none());
-    assert_eq!(playing.public_state["alive_ids"].as_array().unwrap().len(), b.crew.len());
+    assert_eq!(
+        playing.public_state["alive_ids"].as_array().unwrap().len(),
+        b.crew.len()
+    );
     assert!(playing.public_state["crew"][0]["hand_count"].is_number());
     assert!(playing.public_state["crew"][0].get("ability").is_none());
     let ui = json!(playing.ui_directives);
@@ -500,6 +510,19 @@ fn privacy_covers_views_events_and_off_turn_commands() {
     b.start(Edition::Base, false, false, &mut Seed(55), &mut ev);
     let id = b.id(b.actor);
     let other = (b.actor + 1) % 6;
+    let mine = b.project(&viewer(id, ViewerAccess::Player));
+    for (field, role) in [
+        ("love", b.crew[b.actor].love),
+        ("hate", b.crew[b.actor].hate),
+    ] {
+        let target = b.crew.iter().position(|p| p.role == role).unwrap();
+        assert_eq!(mine.private_state[field], b.id(target));
+        assert!(mine.public_state["crew"][b.actor].get(field).is_none());
+    }
+    assert_eq!(
+        mine.private_state["hand"][0]["kind"],
+        item(b.crew[b.actor].hand[0]) as u8
+    );
     let priv_id = hand_id(b.crew[b.actor].hand[0]);
     let packet_id = hand_id(b.packet[0]);
     for v in [
@@ -626,20 +649,31 @@ fn plugin_rejects_invalid_rosters_and_reenters_for_same_actor_decisions() {
     for n in [3, 9] {
         assert!(Lifeboat.init_game(init(n), &mut Seed(1)).is_err());
     }
-    let output = Lifeboat.init_game(init(4), &mut Seed(1)).unwrap();
-    let changed = Lifeboat
-        .apply_action(
-            ApplyActionInput {
-                state: output.state,
-                actor_id: "p1".into(),
-                action: action("weather", json!({})),
-            },
-            &mut Seed(1),
-        )
-        .unwrap();
-    assert!(changed.reenter_phase);
-    assert!(matches!(
-        Board::decode(changed.state.data).unwrap().choices(0)[0].play,
-        Move::Start(_)
-    ));
+    let mut input = init(4);
+    input.config = json!({"edition":"doctor","weather":false,"variant":true,"quick":true,"avenging_sharks":true});
+    let output = Lifeboat.init_game(input, &mut Seed(1)).unwrap();
+    let b = Board::decode(output.state.data).unwrap();
+    assert!(b.edition.doctor() && !b.edition.wong());
+    assert!(!b.weather_on && b.variant && b.quick && b.avenging_sharks);
+    assert_eq!(b.gulls, 1);
+    assert!(b.crew.iter().all(|s| s.wounds == 1));
+    assert_eq!(b.stage, Stage::Supply);
+    let view = b.project(&viewer(b.id(b.actor), ViewerAccess::Player));
+    assert_eq!(view.public_state["quick"], true);
+    for key in ["embark", "weather", "variant", "quick", "avenging_sharks"] {
+        assert!(b.command(b.id(b.actor), &action(key, json!({}))).is_err());
+    }
+    let mut invalid = init(8);
+    invalid.config = json!({"edition":"base"});
+    assert!(Lifeboat.init_game(invalid, &mut Seed(1)).is_err());
+}
+
+#[test]
+fn item_kind_codes_match_the_agent_reference() {
+    let prompt = include_str!("../prompts/system_base.j2");
+    for kind in SUPPLIES {
+        let info = kind.info();
+        let entry = format!("{} {} {} {}", kind as u8, info.key, info.name, info.effect);
+        assert!(prompt.lines().any(|line| line == entry), "{entry}");
+    }
 }

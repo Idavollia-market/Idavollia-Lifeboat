@@ -159,44 +159,42 @@ impl Board {
             })
             .collect();
         let mut zones = vec![];
-        if self.stage != Stage::Setup {
+        zones.push(pile(
+            "provisions",
+            "物资堆",
+            "back-provision",
+            self.supply.len(),
+        ));
+        zones.push(pile(
+            "navigation",
+            "航行牌库",
+            "back-navigation",
+            self.nav.len(),
+        ));
+        if !self.rowing.is_empty() {
             zones.push(pile(
-                "provisions",
-                "物资堆",
-                "back-provision",
-                self.supply.len(),
-            ));
-            zones.push(pile(
-                "navigation",
-                "航行牌库",
+                "rowing",
+                "划船堆",
                 "back-navigation",
-                self.nav.len(),
+                self.rowing.len(),
             ));
-            if !self.rowing.is_empty() {
-                zones.push(pile(
-                    "rowing",
-                    "划船堆",
-                    "back-navigation",
-                    self.rowing.len(),
-                ));
-            }
-            let mut sea = zone("sea", TableSlot::Center, "海况", vec![]);
-            if let Some(w) = self.weather {
-                sea.cards.push(face(
-                    format!("weather-{}", w as u8),
-                    w.text().0,
-                    w.text().1.into(),
-                ));
-            }
-            if let Some(n) = self.chart {
-                sea.cards.push(course(n));
-            }
-            if self.gulls > 0 {
-                sea.tokens = Some(vec![token("bird", "海鸥", self.gulls)]);
-            }
-            if !sea.cards.is_empty() || sea.tokens.is_some() {
-                zones.push(sea);
-            }
+        }
+        let mut sea = zone("sea", TableSlot::Center, "海况", vec![]);
+        if let Some(w) = self.weather {
+            sea.cards.push(face(
+                format!("weather-{}", w as u8),
+                w.text().0,
+                w.text().1.into(),
+            ));
+        }
+        if let Some(n) = self.chart {
+            sea.cards.push(course(n));
+        }
+        if self.gulls > 0 {
+            sea.tokens = Some(vec![token("bird", "海鸥", self.gulls)]);
+        }
+        if !sea.cards.is_empty() || sea.tokens.is_some() {
+            zones.push(sea);
         }
         if let Some(s) = seat
             && let Some(p) = self.crew.get(s)

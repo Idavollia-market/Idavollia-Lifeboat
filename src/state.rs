@@ -15,7 +15,6 @@ pub(crate) type Seat = usize;
 pub(crate) type Events = Vec<NewEvent>;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) enum Stage {
-    Setup,
     Supply,
     Action,
     Row,
@@ -34,7 +33,6 @@ pub(crate) enum Stage {
 impl Stage {
     pub fn id(self) -> &'static str {
         match self {
-            Self::Setup => "setup",
             Self::Supply => "supply",
             Self::Action => "action",
             Self::Row => "row",
@@ -225,7 +223,7 @@ impl Board {
             crew: vec![],
             order: vec![],
             turns: VecDeque::new(),
-            stage: Stage::Setup,
+            stage: Stage::Supply,
             actor: 0,
             day: 1,
             gulls: 0,
@@ -255,7 +253,7 @@ impl Board {
             trade: None,
             quick: false,
             avenging_sharks: false,
-            note: "选择船上的角色、扩展牌与划船规则。".into(),
+            note: String::new(),
         }
     }
     pub fn encode(&self) -> Result<Value, AbiError> {

@@ -16,16 +16,6 @@ impl Board {
     }
 
     pub(crate) fn instruction(&self) -> String {
-        if self.stage == Stage::Setup {
-            let flag = |on| if on { "开" } else { "关" };
-            return format!(
-                "选择牌组出航。天气{} · {}划船 · 短局{} · 复仇鲨鱼{}",
-                flag(self.weather_on),
-                if self.variant { "变体" } else { "标准" },
-                flag(self.quick),
-                flag(self.avenging_sharks)
-            );
-        }
         if self.stage == Stage::Over {
             return self.victory().unwrap().summary;
         }
@@ -109,18 +99,11 @@ impl Board {
     }
 
     fn public_state(&self) -> Value {
-        if self.stage == Stage::Setup {
-            // 图鉴中的印刷名为全桌常识；此时还没有发牌或分配角色。
-            return json!({"summary":self.instruction(),"weather_enabled":self.weather_on,"rowing_variant":self.variant,
-                "alive_ids":self.seats.iter().map(|s|&s.actor_id).collect::<Vec<_>>(),"quick":self.quick,"avenging_sharks":self.avenging_sharks,"role_names":Role::ALL.map(|r|r.info().name),
-                "items":SUPPLIES.iter().map(|i|i.info().key).collect::<alloc::collections::BTreeSet<_>>(),
-                "routes":NAV.iter().map(Navigation::description).collect::<Vec<_>>()});
-        }
         let crew=self.crew.iter().enumerate().map(|(s,p)|{
             let mut v=json!({"actor_id":self.id(s),"role":self.name(s),"size":p.role.info().size,"survival":p.role.info().survival,
                 "status":p.status(),"wounds":p.wounds,"strength":self.fight_strength(s),
                 "rowed":p.rowed,"fought":p.fought,"drinks":p.drinks,"parasol_open":p.parasol_open,"hand_count":p.hand.len(),
-                "shown":p.shown.iter().map(|&c|json!({"slot":self.card_ref(s,c),"kind":item(c).info().key})).collect::<Vec<_>>()});
+                "shown":p.shown.iter().map(|&c|json!({"slot":self.card_ref(s,c),"kind":item(c) as u8})).collect::<Vec<_>>()});
             v.as_object_mut().unwrap().retain(|key, value| match key.as_str() {
                 "shown" => !p.shown.is_empty(),
                 "rowed" | "fought" | "parasol_open" => value != false,
@@ -136,12 +119,12 @@ impl Board {
         let mut data = json!({"summary":self.instruction(),"last_event":self.note,"crew":crew,
             "alive_ids":self.crew.iter().enumerate().filter(|(_,p)|p.alive()).map(|(s,_)|self.id(s)).collect::<Vec<_>>(),
             "bow_to_stern":self.order.iter().map(|&s|self.id(s)).collect::<Vec<_>>(),"gulls":self.gulls,
-            "avenging_sharks":self.avenging_sharks,"weather_enabled":self.weather_on,"edition":self.edition.label(),"weather":self.weather_caption(),"rowing_variant":self.variant,
+            "quick":self.quick,"avenging_sharks":self.avenging_sharks,"weather_enabled":self.weather_on,"edition":self.edition.label(),"weather":self.weather_caption(),"rowing_variant":self.variant,
             "supply_count":self.supply.len(),"packet_count":self.packet.len(),"rowing_count":self.rowing.len(),
             "chart":self.chart.map(|n|NAV[n as usize].description()),"victory":self.victory()});
-        data.as_object_mut().unwrap().retain(|_, value| {
-            !value.is_null()
-        });
+        data.as_object_mut()
+            .unwrap()
+            .retain(|_, value| !value.is_null());
         data
     }
 
@@ -149,12 +132,40 @@ impl Board {
         let Some(p) = self.crew.get(s) else {
             return json!({});
         };
-        let hand = |c: u8| json!({"card_id":hand_id(c),"kind":item(c).info().key});
-        let mut v = json!({"love":p.love.info().name,"hate":p.hate.info().name,"hand":p.hand.iter().copied().map(hand).collect::<Vec<_>>()});
+        // 爱恨指向公开席位；物资种类对应规则图鉴，只有持有人获得实体编号。
+        let target = |role| {
+            let seat = self
+                .crew
+                .iter()
+                .position(|p| p.role == role)
+                .expect("爱恨目标来自本局角色");
+            self.id(seat)
+        };
+        let hand = |c: u8| json!({"card_id":hand_id(c),"kind":item(c) as u8});
+        let mut v = json!({
+            "love":target(p.love), "hate":target(p.hate),
+            "hand":p.hand.iter().copied().map(hand).collect::<Vec<_>>()
+        });
         if s == self.actor && self.stage == Stage::Supply {
             v["packet"] = json!(self.packet.iter().copied().map(hand).collect::<Vec<_>>());
         }
-        let course = |&n: &u8| json!({"course":n,"effect":NAV[n as usize].description()});
+        // 只列出本局受影响的角色，落水和口渴修正留给当前决策者判断。
+        let affected = |mask| {
+            self.crew
+                .iter()
+                .enumerate()
+                .filter(|(_, p)| p.role.matches(mask))
+                .map(|(i, _)| self.id(i))
+                .collect::<Vec<_>>()
+        };
+        let course = |&n: &u8| {
+            let route = NAV[n as usize];
+            json!({
+                "course":n, "gull":route.gull,
+                "overboard":affected(route.overboard), "drinkers_overboard":route.drinkers_overboard,
+                "thirsty":affected(route.thirsty), "fight":route.fight, "row":route.row
+            })
+        };
         if s == self.actor && self.stage == Stage::Row {
             v["courses"] = json!(self.row_draw.iter().map(course).collect::<Vec<_>>());
         }
@@ -168,11 +179,13 @@ impl Board {
         if let Some(t) = &self.trade
             && (s == t.from || s == t.to)
         {
-            let face = |c| json!({"name":item(c).info().name,"effect":item(c).info().effect});
+            let face = |c| json!({"kind":item(c) as u8});
             v["offer"] = json!(t.offer.map(face));
             v["counter"] = json!(t.counter.map(face));
         }
-        v.as_object_mut().unwrap().retain(|_, value| !value.is_null() && !value.as_array().is_some_and(|a| a.is_empty()));
+        v.as_object_mut()
+            .unwrap()
+            .retain(|_, value| !value.is_null() && !value.as_array().is_some_and(|a| a.is_empty()));
         v
     }
 
@@ -198,11 +211,9 @@ impl Board {
         let mut ui = vec![UiDirective::NamedSandboxPanel {
             panel_id: "boat".into(),
         }];
-        if self.stage != Stage::Setup {
-            ui.push(UiDirective::NamedSandboxPanel {
-                panel_id: "logbook".into(),
-            });
-        }
+        ui.push(UiDirective::NamedSandboxPanel {
+            panel_id: "logbook".into(),
+        });
         ui.extend(selectors);
         if let Some(s) = seat
             && let Some(p) = self.crew.get(s)
@@ -309,7 +320,6 @@ fn action_schemas(
         for (field, values) in fields {
             let title = match field {
                 "course" => "航行牌",
-                "edition" => "牌组",
                 "oars" => "船桨数量",
                 "slot" => "桌面物品",
                 "target_id" => "目标角色",
@@ -319,10 +329,7 @@ fn action_schemas(
                 .into_iter()
                 .map(|v| json!({"const":v, "title":title_for(field,v)}))
                 .collect::<Vec<_>>();
-            properties.insert(
-                field,
-                json!({"title":title,"oneOf":choices}),
-            );
+            properties.insert(field, json!({"title":title,"oneOf":choices}));
         }
         actions.push(AllowedAction{
             action_type: kind.into(), label: label.into(),

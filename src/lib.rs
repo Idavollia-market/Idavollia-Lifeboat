@@ -27,7 +27,7 @@ impl AtpPlugin for Lifeboat {
     fn init_game(
         &self,
         mut input: InitGameInput,
-        _: &mut impl PluginRng,
+        rng: &mut impl PluginRng,
     ) -> Result<InitGameOutput, AbiError> {
         input.players.retain(|p| p.player_type != PlayerType::Gm);
         input.players.sort_by_key(|p| p.seat_no);
@@ -71,14 +71,46 @@ impl AtpPlugin for Lifeboat {
                 )
             })
             .collect();
-        let board = Board::new(input.room_id, seats);
+        let mut board = Board::new(input.room_id, seats);
+        use state::Edition;
+        let edition = match input
+            .config
+            .get("edition")
+            .map_or(Some("full"), |v| v.as_str())
+        {
+            Some("full") => Edition::Full,
+            Some("base") => Edition::Base,
+            Some("doctor") => Edition::Doctor,
+            Some("wong") => Edition::Wong,
+            _ => return Err(AbiError::new("invalid_config", "未知角色牌组")),
+        };
+        if !edition.fits(board.seats.len()) {
+            return Err(AbiError::new("invalid_config", "所选牌组的角色不足"));
+        }
+        let flag = |key: &str, default| {
+            input
+                .config
+                .get(key)
+                .map_or(Some(default), |v| v.as_bool())
+                .ok_or_else(|| AbiError::new("invalid_config", "扩展选项必须为开关"))
+        };
+        board.quick = flag("quick", false)?;
+        board.avenging_sharks = flag("avenging_sharks", false)?;
+        let mut events = Vec::new();
+        board.start(
+            edition,
+            flag("weather", true)?,
+            flag("variant", false)?,
+            rng,
+            &mut events,
+        );
         Ok(InitGameOutput {
             state: PluginState {
                 phase: board.phase(),
                 data: board.encode()?,
                 identities,
             },
-            events: Vec::new(),
+            events,
         })
     }
     fn validate_action(&self, input: ValidateActionInput) -> Result<ValidationResult, AbiError> {

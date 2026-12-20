@@ -1,0 +1,100 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "edition",
+    "weather",
+    "variant",
+    "quick",
+    "avenging_sharks"
+  ],
+  "properties": {
+    "edition": {
+      "title": "角色与牌组",
+      "type": "string",
+      "default": "full",
+      "oneOf": [
+        {
+          "const": "full",
+          "title": "双角色扩展",
+          "description": "哈特医生与黄夫人及其扩展牌均加入。"
+        },
+        {
+          "const": "base",
+          "title": "基础版",
+          "description": "仅使用六名基础角色和基础牌。"
+        },
+        {
+          "const": "doctor",
+          "title": "哈特医生",
+          "description": "加入哈特医生和对应的补给、航行牌。"
+        },
+        {
+          "const": "wong",
+          "title": "黄夫人",
+          "description": "加入黄夫人和对应的补给、航行牌。"
+        }
+      ]
+    },
+    "weather": {
+      "type": "boolean",
+      "title": "天气扩展",
+      "description": "每天翻开天气牌，改变当日的海上条件。",
+      "default": true
+    },
+    "variant": {
+      "type": "boolean",
+      "title": "划船变体",
+      "description": "基础抽牌从两张降为一张，保留航行牌才算划过船。",
+      "default": false
+    },
+    "quick": {
+      "type": "boolean",
+      "title": "短局",
+      "description": "从 1 只海鸥开始，每人带 1 点伤。",
+      "default": false
+    },
+    "avenging_sharks": {
+      "type": "boolean",
+      "title": "复仇鲨鱼",
+      "description": "有人落水时，已葬身大海的玩家也有机会发动鲨鱼攻击。",
+      "default": false
+    }
+  },
+  "x-atp": {
+    "edition": {
+      "options": [
+        {
+          "value": "base",
+          "when": {
+            "players": [
+              4,
+              6
+            ]
+          },
+          "reason": "基础版最多 6 人。"
+        },
+        {
+          "value": "doctor",
+          "when": {
+            "players": [
+              4,
+              7
+            ]
+          },
+          "reason": "8 人需要双角色扩展。"
+        },
+        {
+          "value": "wong",
+          "when": {
+            "players": [
+              4,
+              7
+            ]
+          },
+          "reason": "8 人需要双角色扩展。"
+        }
+      ]
+    }
+  }
+}

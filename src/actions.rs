@@ -6,11 +6,6 @@ use serde_json::{Value, json};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Move {
-    Start(Edition),
-    Weather,
-    Variant,
-    Quick,
-    AvengingSharks,
     Take(u8),
     Rest,
     Row(usize),
@@ -103,29 +98,6 @@ impl Board {
     fn focus_choices(&self, s: Seat, menu: &mut Menu) {
         use Stage::*;
         match self.stage {
-            Setup => {
-                for e in [Edition::Full, Edition::Base, Edition::Doctor, Edition::Wong] {
-                    if e.fits(self.seats.len()) {
-                        add(
-                            menu,
-                            "embark",
-                            "选择牌组出航",
-                            json!({"edition":e.label()}),
-                            Move::Start(e),
-                        );
-                    }
-                }
-                add(menu, "weather", "切换天气扩展", json!({}), Move::Weather);
-                add(menu, "variant", "切换划船变体", json!({}), Move::Variant);
-                add(menu, "quick", "切换短局", json!({}), Move::Quick);
-                add(
-                    menu,
-                    "avenging_sharks",
-                    "切换复仇鲨鱼",
-                    json!({}),
-                    Move::AvengingSharks,
-                );
-            }
             Supply => {
                 for &c in &self.packet {
                     add(
@@ -570,11 +542,6 @@ impl Board {
     pub fn apply(&mut self, submission: Submission, rng: &mut impl PluginRng, events: &mut Events) {
         let s = submission.seat;
         match submission.play {
-            Move::Start(e) => self.start(e, self.weather_on, self.variant, rng, events),
-            Move::Weather => self.weather_on = !self.weather_on,
-            Move::Variant => self.variant = !self.variant,
-            Move::Quick => self.quick = !self.quick,
-            Move::AvengingSharks => self.avenging_sharks = !self.avenging_sharks,
             Move::Take(c) => {
                 self.packet.retain(|&v| v != c);
                 self.receive(s, c, events);
