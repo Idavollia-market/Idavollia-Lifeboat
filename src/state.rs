@@ -210,6 +210,9 @@ pub(crate) struct Board {
     pub quiet: Vec<Seat>,
     pub trade: Option<Trade>,
     pub note: String,
+    /// 仅存公开航海事件，随存档和复盘恢复，避免在面板里跨房间积累记录。
+    #[serde(default)]
+    pub log: VecDeque<(u32, String)>,
     pub quick: bool,
     pub avenging_sharks: bool,
 }
@@ -254,6 +257,7 @@ impl Board {
             quick: false,
             avenging_sharks: false,
             note: String::new(),
+            log: VecDeque::new(),
         }
     }
     pub fn encode(&self) -> Result<Value, AbiError> {
@@ -288,6 +292,10 @@ impl Board {
             .collect()
     }
     pub fn say(&mut self, events: &mut Events, msg: String) {
+        if self.log.len() >= 12 {
+            self.log.pop_front();
+        }
+        self.log.push_back((self.day, msg.clone()));
         self.note = msg.clone();
         public(events, "ship_log", None, json!({"message":msg}));
     }

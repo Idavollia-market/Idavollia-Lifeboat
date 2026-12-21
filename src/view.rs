@@ -116,7 +116,7 @@ impl Board {
             }
             v
         }).collect::<Vec<_>>();
-        let mut data = json!({"summary":self.instruction(),"last_event":self.note,"crew":crew,
+        let mut data = json!({"summary":self.instruction(),"last_event":self.note,"ship_log":self.log,"crew":crew,
             "alive_ids":self.crew.iter().enumerate().filter(|(_,p)|p.alive()).map(|(s,_)|self.id(s)).collect::<Vec<_>>(),
             "bow_to_stern":self.order.iter().map(|&s|self.id(s)).collect::<Vec<_>>(),"gulls":self.gulls,
             "quick":self.quick,"avenging_sharks":self.avenging_sharks,"weather_enabled":self.weather_on,"edition":self.edition.label(),"weather":self.weather_caption(),"rowing_variant":self.variant,
@@ -211,9 +211,6 @@ impl Board {
         let mut ui = vec![UiDirective::NamedSandboxPanel {
             panel_id: "boat".into(),
         }];
-        ui.push(UiDirective::NamedSandboxPanel {
-            panel_id: "logbook".into(),
-        });
         ui.extend(selectors);
         if let Some(s) = seat
             && let Some(p) = self.crew.get(s)

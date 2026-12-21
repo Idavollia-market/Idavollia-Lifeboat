@@ -443,10 +443,16 @@ fn avenging_sharks_offer_one_response_to_each_previously_sunk_character() {
     assert_eq!(b.crew[2].wounds, 3);
 }
 #[test]
-fn named_panels_follow_the_voyage_and_keep_native_actions_for_each_seat() {
+fn unified_panel_keeps_native_actions_for_each_seat() {
     // 检查实际发往客户端的格式，连同免装客机仍需的标准操作与牌桌。
     let boat = json!({"component":"sandbox_panel","panel_id":"boat"});
-    let logbook = json!({"component":"sandbox_panel","panel_id":"logbook"});
+    let panel_count = |ui: &Value| {
+        ui.as_array()
+            .unwrap()
+            .iter()
+            .filter(|d| d["component"] == "sandbox_panel")
+            .count()
+    };
     let mut b = Board::new("桌".into(), seats(4));
     b.start(Edition::Base, false, false, &mut Seed(7), &mut vec![]);
     let seat = viewer(b.id(b.actor), ViewerAccess::Player);
@@ -460,7 +466,7 @@ fn named_panels_follow_the_voyage_and_keep_native_actions_for_each_seat() {
     assert!(playing.public_state["crew"][0].get("ability").is_none());
     let ui = json!(playing.ui_directives);
     assert_eq!(ui[0], boat);
-    assert_eq!(ui[1], logbook);
+    assert_eq!(panel_count(&ui), 1);
     assert!(
         playing
             .ui_directives
@@ -492,7 +498,7 @@ fn named_panels_follow_the_voyage_and_keep_native_actions_for_each_seat() {
         let view = b.project(&viewer("observer", access));
         let ui = json!(view.ui_directives);
         assert_eq!(ui[0], boat);
-        assert_eq!(ui[1], logbook);
+        assert_eq!(panel_count(&ui), 1);
         assert!(view.allowed_actions.is_empty());
         assert!(
             !view
@@ -501,6 +507,24 @@ fn named_panels_follow_the_voyage_and_keep_native_actions_for_each_seat() {
                 .any(|d| matches!(d, UiDirective::SecretDrawer { .. }))
         );
     }
+}
+
+#[test]
+fn ship_log_is_public_bounded_and_replayable() {
+    let mut b = fixture();
+    for i in 0..15 {
+        b.say(&mut vec![], format!("消息{i}"));
+    }
+    b.receive(0, 35, &mut vec![]);
+    let mut saved = b.encode().unwrap();
+    let restored = Board::decode(saved.clone()).unwrap();
+    let guest = restored.project(&viewer("guest", ViewerAccess::Spectator));
+    let log = guest.public_state["ship_log"].as_array().unwrap();
+    assert_eq!(log.len(), 12);
+    assert_eq!(log[0], json!([b.day, "消息3"]));
+    assert_eq!(log[11], json!([b.day, "消息14"]));
+    saved.as_object_mut().unwrap().remove("log");
+    assert!(Board::decode(saved).unwrap().log.is_empty());
 }
 
 #[test]
