@@ -20,6 +20,7 @@ pub(crate) struct RoleInfo {
     pub name: &'static str,
     pub size: u8,
     pub survival: u8,
+    #[allow(dead_code)]
     pub ability: &'static str,
 }
 impl Role {

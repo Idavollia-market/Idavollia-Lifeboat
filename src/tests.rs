@@ -473,25 +473,20 @@ fn unified_panel_keeps_native_actions_for_each_seat() {
             .iter()
             .any(|d| matches!(d, UiDirective::SecretDrawer { .. }))
     );
-    let picker = playing
-        .ui_directives
-        .iter()
-        .find_map(|d| match d {
-            UiDirective::TableScene { zones, .. } => zones
-                .iter()
-                .find(|z| z.id == "packet")
-                .and_then(|z| z.cards.first())
-                .and_then(|c| c.pick.as_ref()),
-            _ => None,
-        })
-        .expect("免装客机可在标准牌桌上挑选补给");
     assert!(
-        playing
-            .allowed_actions
+        !playing
+            .ui_directives
             .iter()
-            .any(|a| a.action_type == picker.action_type)
+            .any(|d| matches!(d, UiDirective::TableScene { .. }))
     );
-    let take = action(&picker.action_type, json!({&picker.field:picker.value}));
+    let take_action = playing
+        .allowed_actions
+        .iter()
+        .find(|a| a.action_type == "take")
+        .expect("行动浮条应提供挑选补给动作");
+    let first_card = take_action.payload_schema["properties"]["card_id"]["oneOf"][0]["const"]
+        .clone();
+    let take = action("take", json!({"card_id": first_card}));
     assert!(b.command(&seat.viewer_id, &take).is_ok());
 
     for access in [ViewerAccess::Spectator, ViewerAccess::AuthorizedReplay] {
@@ -582,9 +577,12 @@ fn privacy_covers_views_events_and_off_turn_commands() {
     let mut b = fixture();
     b.crew[0].hand = vec![40];
     b.show(0, 40, &mut vec![]);
-    let json =
-        serde_json::to_string(&b.project(&viewer("outsider", ViewerAccess::Spectator))).unwrap();
-    assert!(json.contains("prov-compass"));
+    let spectator_view = b.project(&viewer("outsider", ViewerAccess::Spectator));
+    let json = serde_json::to_string(&spectator_view).unwrap();
+    assert_eq!(
+        spectator_view.public_state["crew"][0]["shown"][0]["kind"],
+        json!(Item::Compass as u8)
+    );
     assert!(!json.contains(&hand_id(40)));
 }
 fn simulate(n: usize, e: Edition, seed: u64) -> (u32, Vec<String>) {

@@ -17,10 +17,52 @@ const phases = { supply: '挑选补给', action: '船员行动', row: '划船', 
 const portraits = ['lauren', 'captain', 'madame-wong', 'kid', 'first-mate', 'frenchy', 'stephen', 'doctor']
 const supplies = ['water', 'painting', 'jewels', 'cash', 'cannibalism', 'chum', 'medkit', 'rum',
   'hook', 'blackjack', 'compass', 'preserver', 'knife', 'parasol', 'flare', 'oar']
+const ROLE_INFO = {
+  '罗伦小姐': { key: 'lauren', ability: '珠宝得分翻倍。' },
+  '史蒂芬先生': { key: 'stephen', ability: '名画得分翻倍。' },
+  '船长': { key: 'captain', ability: '现金得分翻倍。' },
+  '大副': { key: 'first-mate', ability: '体型为 8，在争斗中占优势。' },
+  '黄夫人': { key: 'madame-wong', ability: '别人使用水壶或借酒壮胆时，你也可以获得同一效果。' },
+  '法国佬': { key: 'frenchy', ability: '落水时免受普通落水伤害，鲨鱼仍会造成伤害。' },
+  '哈特医生': { key: 'doctor', ability: '你使用医疗包后可以保留它。' },
+  '小孩': { key: 'kid', ability: '随机偷取一张手牌时，对方不能拒绝。' },
+}
+const ITEM_INFO = [
+  ['water', '水', '航行时，替任一角色抵消一次口渴。用后弃置。'],
+  ['painting-2', '名画', '终局时值 2 分。'],
+  ['painting-3a', '名画', '终局时值 3 分。'],
+  ['painting-3b', '名画', '终局时值 3 分。'],
+  ['jewels', '珠宝', '持有一、二、三张珠宝，分别得 1、4、8 分。'],
+  ['cash', '大把钞票', '终局时值 1 分。'],
+  ['cannibalism', '人吃人', '特殊行动。选择船上一具尸体供大家充饥，每位生还者减 1 伤。其他清醒者可以发起争斗阻止。'],
+  ['chum', '一桶诱饵', '航行时引来鲨鱼，所有落水者额外受 1 伤。用后弃置。'],
+  ['medkit', '医疗箱', '特殊行动。让任一生还者减 1 伤。用后弃置，哈特医生可以保留。'],
+  ['rum', '借酒壮胆', '每人每天限喝一次。亮出并保留本牌，本日争斗力量加 3，并额外口渴一次。'],
+  ['hook', '鱼钩', '争斗时增加 4 点力量。'],
+  ['blackjack', '一记闷棍', '争斗时增加 2 点力量。'],
+  ['compass', '指南针', '你掌舵时，可以多抽一张航行牌加入候选，再选择航线。'],
+  ['preserver', '救生圈', '可交给清醒角色。持有者免受普通落水伤害，昏迷后仍受保护。'],
+  ['knife', '短刀', '争斗时增加 3 点力量。'],
+  ['parasol', '阳伞', '特殊行动。撑开后，每日可免受一次口渴伤害。转让或被夺时保持撑开，落水时弃置。'],
+  ['flare', '信号枪', '在争斗中弃置，本次力量加 8。也可用特殊行动翻三张航行牌，只结算海鸥，再将牌放回牌库底并弃枪。'],
+  ['oar', '船桨', '争斗力量加 1。划船时可以多看一张航行牌。'],
+]
+const WEATHER_INFO = [
+  ['巨浪', '航行牌出现争斗标记时，参与争斗者改为落水，免去该标记带来的口渴。'],
+  ['闷热', '每次口渴需要两份水才能抵消。'],
+  ['风平浪静', '跳过今天的航行阶段。'],
+  ['炎热', '今天每位角色额外口渴一次。'],
+  ['晴空', '将已弃的天气牌洗回天气牌库。今天没有其他天气效果。'],
+  ['浓雾', '忽略今天出现的所有海鸥符号。'],
+  ['暴风雨', '航行牌出现划船标记时，划船者改为落水，免去该标记带来的口渴。'],
+  ['狂风', '正常航行前，先翻开牌库顶一张航行牌，执行它的全部效果。'],
+  ['雨天', '忽略今天所有来源的口渴。'],
+  ['礼拜天', '立即额外进行一次补给。'],
+]
 const numerals = ['Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ', 'Ⅵ', 'Ⅶ', 'Ⅷ']
 const poolSizes = { '基础版': 6, '哈特医生': 7, '黄夫人': 7, '双角色扩展': 8 }
 const seenCeremony = new Set()
-let view, table, revision, zoneId
+let view, revision, zoneId
 let readOnly = true
 let motion = !matchMedia('(prefers-reduced-motion: reduce)').matches
 let ceremonyActive = false
@@ -99,7 +141,7 @@ byId('settings').onclick = () => {
   }
   label.prepend(check)
   stack.append(label)
-  if (view && table && view.phase !== 'over') {
+  if (view && view.public_state?.crew && view.phase !== 'over') {
     stack.append(button('重播开局抽角仪式', () => {
       dialog.close()
       void startCeremony({ replay: true })
@@ -178,6 +220,23 @@ function reveal(card, context = '', extra = []) {
   row.append(image(card.asset_id, card.alt), info)
   openDetail(card.alt, row)
 }
+function roleCardOf(entry) {
+  const info = ROLE_INFO[entry.role] || { key: 'captain', ability: '' }
+  return {
+    asset_id: 'char-' + info.key,
+    alt: entry.role,
+    detail: '体型 ' + entry.size + ' · 生存分 ' + entry.survival + '。' + info.ability,
+    key: info.key,
+    ability: info.ability,
+  }
+}
+function itemCardOf(kind, extra = {}) {
+  const [key, name, effect] = ITEM_INFO[kind] || ['water', '物资', '']
+  return { asset_id: 'prov-' + key, alt: name, detail: effect, ...extra }
+}
+function hasActionChoice(type, field, value) {
+  return actions().some(a => a.action_type === type && a.payload_schema.properties[field]?.oneOf?.some(c => c.const === value))
+}
 function renderBoat(state, animate) {
   const crew = byId('crew')
   const old = new Map([...crew.children].map(n => [n.dataset.actor, n.getBoundingClientRect()]))
@@ -186,12 +245,20 @@ function renderBoat(state, animate) {
   crew.className = count > 5 ? 'crowded' : ''
   crew.style.setProperty('--count', count)
   for (const [index, id] of state.bow_to_stern.entries()) {
-    const seat = table.seats.find(p => p.actor_id === id)
     const entry = state.crew.find(p => p.actor_id === id)
     const player = view.players.find(p => p.actor_id === id)
-    const [role, ...gear] = seat.shown
+    const role = roleCardOf(entry)
+    const gear = (entry.shown || []).map(item => itemCardOf(item.kind, { instance_id: item.slot }))
+    for (const kind of entry.treasures || []) gear.push(itemCardOf(kind))
     const place = index === 0 ? '船头' : index === count - 1 ? '船尾' : '船位 ' + (index + 1)
-    const flags = seat.badges.map(b => b.label)
+    const flags = []
+    if (entry.status !== '清醒') flags.push(entry.status)
+    if (entry.parasol_open) flags.push('阳伞已开')
+    if (entry.drinks > 0) flags.push('饮酒')
+    if (entry.wet) flags.push('落水')
+    if (entry.thirst > 0) flags.push('口渴 ×' + entry.thirst)
+    if (entry.side === 'attack') flags.push('进攻')
+    if (entry.side === 'defend') flags.push('防守')
     if (entry.rowed) flags.push('已划船')
     if (entry.fought) flags.push('已争斗')
     const details = [player.display_name, place, entry.status, '受伤 ' + entry.wounds + '/' + entry.size,
@@ -202,10 +269,10 @@ function renderBoat(state, animate) {
     }, 'seat')
     node.dataset.actor = id
     node.classList.toggle('active', view.active_speaker_id === id)
-    node.classList.toggle('out', seat.dimmed)
+    node.classList.toggle('out', entry.status !== '清醒')
     node.title = details.concat(gear.map(c => c.alt)).join(' · ')
     node.setAttribute('aria-label', entry.role + ' · ' + node.title)
-    node.append(tile(portraits.indexOf(role.asset_id.slice(5)), 2))
+    node.append(tile(portraits.indexOf(role.key), 2))
     if (view.viewer_id === id) node.append(element('span', '你', 'you'))
     if (gear.length) node.append(element('span', '物品 ' + gear.length, 'gear'))
     if (flags.length && view.phase !== 'over') node.append(element('span', flags.join(' · '), 'flags'))
@@ -237,18 +304,31 @@ function renderSea(state) {
   const sea = byId('sea')
   sea.replaceChildren()
   root.dataset.weather = ''
-  for (const card of table.zones.find(z => z.id === 'sea')?.cards || []) {
-    const weather = card.asset_id.startsWith('weather-')
-    if (weather) root.dataset.weather = card.alt
-    const btn = button(card.alt, () => reveal(card), weather ? 'weather' : 'chart')
+  if (state.weather_id != null && WEATHER_INFO[state.weather_id]) {
+    const [alt, detail] = WEATHER_INFO[state.weather_id]
+    const card = { asset_id: 'weather-' + state.weather_id, alt, detail }
+    root.dataset.weather = alt
+    const btn = button(alt, () => reveal(card), 'weather')
+    btn.title = detail
+    sea.append(btn)
+  }
+  if (state.chart_id != null) {
+    const card = {
+      asset_id: 'nav-' + String(state.chart_id).padStart(2, '0'),
+      alt: '航行牌',
+      detail: state.chart || '',
+    }
+    const btn = button(card.alt, () => reveal(card), 'chart')
     btn.title = card.detail
     sea.append(btn)
   }
-  for (const id of ['provisions', 'navigation']) {
-    const z = table.zones.find(zone => zone.id === id)
+  for (const [id, label, count] of [
+    ['provisions', '物资堆', state.supply_count ?? 0],
+    ['navigation', '航行牌库', state.nav_count ?? 0],
+  ]) {
     const pile = byId(id)
-    pile.replaceChildren(tile(id === 'provisions' ? 0 : 1, 5), element('strong', z.label + ' ' + z.count))
-    pile.classList.toggle('empty', !z.count)
+    pile.replaceChildren(tile(id === 'provisions' ? 0 : 1, 5), element('strong', label + ' ' + count))
+    pile.classList.toggle('empty', !count)
     if (id === 'navigation' && state.rowing_count) pile.append(element('small', '划船堆 ' + state.rowing_count))
   }
 }
@@ -287,11 +367,56 @@ function paginate(hand) {
 }
 let handLayout
 window.addEventListener('resize', () => handLayout?.())
+function seatZones() {
+  const priv = view.private_state || {}
+  const zones = []
+  if (Array.isArray(priv.hand) && priv.hand.length) {
+    zones.push({
+      id: 'hand',
+      slot: 'hand',
+      label: '你的手牌',
+      cards: priv.hand.map(c => itemCardOf(c.kind, {
+        instance_id: c.card_id,
+        pick: hasActionChoice('show', 'card_id', c.card_id) ? { field: 'card_id', value: c.card_id } : undefined,
+      })),
+    })
+  }
+  if (Array.isArray(priv.packet) && priv.packet.length) {
+    zones.push({
+      id: 'packet',
+      slot: 'choices',
+      label: '留下一张补给',
+      cards: priv.packet.map(c => itemCardOf(c.kind, {
+        pick: hasActionChoice('take', 'card_id', c.card_id) ? { field: 'card_id', value: c.card_id } : undefined,
+      })),
+    })
+  }
+  if (Array.isArray(priv.courses) && priv.courses.length) {
+    const courseAction = view.allowed_actions.find(a => a.action_type === 'keep_course' || a.action_type === 'choose_course')
+    const options = courseAction?.payload_schema?.properties?.course?.oneOf || []
+    if (options.length) {
+      zones.push({
+        id: 'courses',
+        slot: 'choices',
+        label: courseAction.action_type === 'keep_course' ? '划船 · 选择航行牌' : '掌舵 · 选择航线',
+        cards: options.map(opt => ({
+          asset_id: 'nav-' + String(opt.const).padStart(2, '0'),
+          alt: '航行牌',
+          detail: opt.title,
+          pick: hasActionChoice(courseAction.action_type, 'course', opt.const)
+            ? { field: 'course', value: opt.const }
+            : undefined,
+        })),
+      })
+    }
+  }
+  return zones
+}
 function renderCards() {
   handLayout = undefined
   const cards = byId('cards')
   cards.replaceChildren()
-  const zones = table.zones.filter(z => z.slot === 'choices' || z.slot === 'hand')
+  const zones = seatZones()
   const zone = zones.find(z => z.id === zoneId) || zones.find(z => z.slot === 'choices') || zones[0]
   if (!zone) {
     cards.append(element('p', secret.hidden ? view.public_state.last_event : '暂无手牌', 'waiting'))
@@ -471,7 +596,7 @@ document.addEventListener('keydown', e => {
 })
 
 function shouldAutoCeremony() {
-  if (!motion || readOnly || !view || !table) return false
+  if (!motion || readOnly || !view || !view.public_state?.crew) return false
   if (view.round_num !== 1 || view.phase !== 'supply') return false
   if (view.phase_seq > view.public_state.crew.length) return false
   if (!view.players.some(p => p.actor_id === view.viewer_id)) return false
@@ -499,7 +624,7 @@ function fillDrawFront(cardEl, member) {
 
 /** 开局互动盲抽仪式：洗牌摊牌 → 玩家亲手抽牌 → 其余席位依次亮牌 → 本席秘密爱恨 → 按顺位登船落座。 */
 async function startCeremony({ replay = false } = {}) {
-  if (!view || !table) return
+  if (!view || !view.public_state?.crew) return
   stopCeremony()
   const token = ++ceremonyToken
   const state = view.public_state
@@ -515,18 +640,14 @@ async function startCeremony({ replay = false } = {}) {
     .sort((a, b) => a.seat_no - b.seat_no)
     .map(p => {
       const entry = state.crew.find(c => c.actor_id === p.actor_id)
-      const seatData = table.seats.find(s => s.actor_id === p.actor_id)
-      const roleCard = seatData.shown[0]
-      const detail = roleCard.detail || ''
-      const dot = detail.indexOf('。')
-      const ability = dot >= 0 ? detail.slice(dot + 1) : detail
+      const roleCard = roleCardOf(entry)
       return {
         actorId: p.actor_id,
         displayName: p.display_name,
         entry,
         roleCard,
-        ability,
-        portraitIdx: portraits.indexOf(roleCard.asset_id.slice(5)),
+        ability: roleCard.ability,
+        portraitIdx: portraits.indexOf(roleCard.key),
         isYou: p.actor_id === view.viewer_id,
       }
     })
@@ -762,8 +883,7 @@ async function startCeremony({ replay = false } = {}) {
 
 /** 仅对本席刚收到的实体牌演出。只读跳转、换房和换视角直接展示最终牌面。 */
 function animateDraw(previous) {
-  const before = previous.ui_directives.find(d => d.component === 'table_scene')
-  const known = new Set(before.zones.find(z => z.slot === 'hand')?.cards.map(c => c.instance_id))
+  const known = new Set((Array.isArray(previous.private_state?.hand) ? previous.private_state.hand : []).map(c => c.card_id))
   const pile = byId('provisions').getBoundingClientRect()
   for (const face of byId('cards').querySelectorAll('[data-slot="hand"] .face:not([hidden])')) {
     if (known.has(face.dataset.value)) continue
@@ -792,7 +912,6 @@ window.addEventListener('message', ({ source, data }) => {
     dialog.close()
     body.replaceChildren()
   }
-  table = view.ui_directives.find(d => d.component === 'table_scene')
   root.classList.toggle('motion', motion)
   const animate = motion && !readOnly && !wasReadOnly && !ceremonyActive && prev?.room_id === view.room_id &&
     prev.viewer_id === view.viewer_id && view.phase_seq > prev.phase_seq
@@ -808,4 +927,4 @@ window.addEventListener('message', ({ source, data }) => {
 new ResizeObserver(() => {
   parent.postMessage({ type: 'resize', height: Math.ceil(root.getBoundingClientRect().height) }, '*')
 }).observe(root)
-parent.postMessage({ type: 'ready', replaces_table: true }, '*')
+parent.postMessage({ type: 'ready' }, '*')

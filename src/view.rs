@@ -100,28 +100,52 @@ impl Board {
 
     fn public_state(&self) -> Value {
         let crew=self.crew.iter().enumerate().map(|(s,p)|{
+            let thirst = self.thirst.get(s).copied().unwrap_or(0);
+            let side = self.contest.as_ref().and_then(|c| {
+                if c.attackers.contains(&s) {
+                    Some("attack")
+                } else if c.defenders.contains(&s) {
+                    Some("defend")
+                } else {
+                    None
+                }
+            });
             let mut v=json!({"actor_id":self.id(s),"role":self.name(s),"size":p.role.info().size,"survival":p.role.info().survival,
                 "status":p.status(),"wounds":p.wounds,"strength":self.fight_strength(s),
-                "rowed":p.rowed,"fought":p.fought,"drinks":p.drinks,"parasol_open":p.parasol_open,"hand_count":p.hand.len(),
+                "rowed":p.rowed,"fought":p.fought,"drinks":p.drinks,"parasol_open":p.parasol_open,
+                "wet":self.wet.contains(&s),"thirst":thirst,"side":side,"hand_count":p.hand.len(),
                 "shown":p.shown.iter().map(|&c|json!({"slot":self.card_ref(s,c),"kind":item(c) as u8})).collect::<Vec<_>>()});
             v.as_object_mut().unwrap().retain(|key, value| match key.as_str() {
                 "shown" => !p.shown.is_empty(),
-                "rowed" | "fought" | "parasol_open" => value != false,
+                "rowed" | "fought" | "parasol_open" | "wet" => value != false,
+                "thirst" => thirst > 0,
+                "side" => !value.is_null(),
                 _ => true,
             });
             if self.stage==Stage::Over{
                 let scores=self.scores(s);
                 v["settlement"]=json!({"survival":scores[0],"treasure":scores[1],"love":p.love.info().name,
                     "love_score":scores[2],"hate":p.hate.info().name,"hate_score":scores[3],"total":scores.iter().sum::<u16>()});
+                let treasures: Vec<u8> = p
+                    .hand
+                    .iter()
+                    .copied()
+                    .filter(|&c| item(c).is_treasure())
+                    .map(|c| item(c) as u8)
+                    .collect();
+                if !treasures.is_empty() {
+                    v["treasures"] = json!(treasures);
+                }
             }
             v
         }).collect::<Vec<_>>();
         let mut data = json!({"summary":self.instruction(),"last_event":self.note,"ship_log":self.log,"crew":crew,
             "alive_ids":self.crew.iter().enumerate().filter(|(_,p)|p.alive()).map(|(s,_)|self.id(s)).collect::<Vec<_>>(),
             "bow_to_stern":self.order.iter().map(|&s|self.id(s)).collect::<Vec<_>>(),"gulls":self.gulls,
-            "quick":self.quick,"avenging_sharks":self.avenging_sharks,"weather_enabled":self.weather_on,"edition":self.edition.label(),"weather":self.weather_caption(),"rowing_variant":self.variant,
-            "supply_count":self.supply.len(),"packet_count":self.packet.len(),"rowing_count":self.rowing.len(),
-            "chart":self.chart.map(|n|NAV[n as usize].description()),"victory":self.victory()});
+            "quick":self.quick,"avenging_sharks":self.avenging_sharks,"weather_enabled":self.weather_on,"edition":self.edition.label(),
+            "weather":self.weather_caption(),"weather_id":self.weather.map(|w|w as u8),"rowing_variant":self.variant,
+            "supply_count":self.supply.len(),"nav_count":self.nav.len(),"packet_count":self.packet.len(),"rowing_count":self.rowing.len(),
+            "chart":self.chart.map(|n|NAV[n as usize].description()),"chart_id":self.chart,"victory":self.victory()});
         data.as_object_mut()
             .unwrap()
             .retain(|_, value| !value.is_null());
@@ -243,7 +267,6 @@ impl Board {
                 press_to_reveal: true,
             });
         }
-        ui.push(self.table_scene(seat, &menu));
         let phase = self.phase();
         ProjectedView {
             room_id: self.room.clone(),

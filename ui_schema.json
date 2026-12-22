@@ -180,9 +180,6 @@
     },
     {
       "component": "secret_drawer"
-    },
-    {
-      "component": "table_scene"
     }
   ],
   "assets": {
