@@ -4,6 +4,7 @@ use plugin_sdk::{AtpPlugin, PluginRng, abi::*};
 use serde_json::{Value, json};
 
 use crate::{Lifeboat, cards::*, state::*};
+use crate::cards::item;
 
 struct Seed(u64);
 impl PluginRng for Seed {
@@ -444,15 +445,15 @@ fn avenging_sharks_offer_one_response_to_each_previously_sunk_character() {
 }
 #[test]
 fn unified_panel_keeps_native_actions_for_each_seat() {
-    // 检查实际发往客户端的格式，连同免装客机仍需的标准操作与牌桌。
-    let boat = json!({"component":"sandbox_panel","panel_id":"boat"});
-    let panel_count = |ui: &Value| {
-        ui.as_array()
-            .unwrap()
-            .iter()
-            .filter(|d| d["component"] == "sandbox_panel")
-            .count()
-    };
+    // 检查实际发往客户端的 Schema 1.3 布局树格式，连同免装客机仍需的标准操作。
+    let boat = json!({
+        "component": "layout",
+        "root": {
+            "kind": "item",
+            "height": "auto",
+            "content": { "component": "sandbox_panel", "panel_id": "boat" }
+        }
+    });
     let mut b = Board::new("桌".into(), seats(4));
     b.start(Edition::Base, false, false, &mut Seed(7), &mut vec![]);
     let seat = viewer(b.id(b.actor), ViewerAccess::Player);
@@ -466,19 +467,21 @@ fn unified_panel_keeps_native_actions_for_each_seat() {
     assert!(playing.public_state["crew"][0].get("ability").is_none());
     let ui = json!(playing.ui_directives);
     assert_eq!(ui[0], boat);
-    assert_eq!(panel_count(&ui), 1);
+    assert_eq!(
+        playing
+            .ui_directives
+            .iter()
+            .filter(|d| matches!(d, UiDirective::Layout { .. }))
+            .count(),
+        1
+    );
     assert!(
         playing
             .ui_directives
             .iter()
             .any(|d| matches!(d, UiDirective::SecretDrawer { .. }))
     );
-    assert!(
-        !playing
-            .ui_directives
-            .iter()
-            .any(|d| matches!(d, UiDirective::TableScene { .. }))
-    );
+    assert!(!serde_json::to_string(&playing.ui_directives).unwrap().contains("target_selector"));
     let take_action = playing
         .allowed_actions
         .iter()
@@ -489,11 +492,32 @@ fn unified_panel_keeps_native_actions_for_each_seat() {
     let take = action("take", json!({"card_id": first_card}));
     assert!(b.command(&seat.viewer_id, &take).is_ok());
 
-    for access in [ViewerAccess::Spectator, ViewerAccess::AuthorizedReplay] {
+    // 行动阶段检查目标选择统一到 allowed_actions.payload_schema.oneOf 且无 target_selector。
+    let action_board = fixture();
+    let act_view = action_board.project(&viewer("p0", ViewerAccess::Player));
+    assert!(!serde_json::to_string(&act_view.ui_directives).unwrap().contains("target_selector"));
+    let swap_action = act_view
+        .allowed_actions
+        .iter()
+        .find(|a| a.action_type == "swap")
+        .expect("行动阶段应有 swap 动作");
+    let targets = swap_action.payload_schema["properties"]["target_id"]["oneOf"]
+        .as_array()
+        .expect("swap.target_id 应提供带标题的 oneOf");
+    assert!(!targets.is_empty());
+    assert!(targets[0]["title"].as_str().unwrap().contains("玩家"));
+
+    for access in [ViewerAccess::Spectator, ViewerAccess::AuthorizedReplay, ViewerAccess::GameMaster] {
         let view = b.project(&viewer("observer", access));
         let ui = json!(view.ui_directives);
         assert_eq!(ui[0], boat);
-        assert_eq!(panel_count(&ui), 1);
+        assert_eq!(
+            view.ui_directives
+                .iter()
+                .filter(|d| matches!(d, UiDirective::Layout { .. }))
+                .count(),
+            1
+        );
         assert!(view.allowed_actions.is_empty());
         assert!(
             !view

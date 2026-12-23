@@ -12,6 +12,9 @@
 }
 * { box-sizing:border-box }
 [hidden] { display:none!important }
+html { overflow:hidden }
+html.allocated { height:100%; overflow:auto }
+html.allocated body,html.allocated main { min-height:100% }
 body,h1,h2,p { margin:0 }
 button,select { font:inherit; color:inherit }
 button { cursor:pointer; padding:0; background:none; border:0 }

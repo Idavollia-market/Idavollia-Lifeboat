@@ -1,5 +1,6 @@
 //! 船员、船位与牌库。房间座号固定，船位和当天行动顺序分别保存。
 use crate::cards::*;
+use crate::cards::item;
 use alloc::{
     collections::{BTreeMap, VecDeque},
     format,

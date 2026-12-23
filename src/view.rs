@@ -1,5 +1,6 @@
 //! 船上公开态势、私人物资和爱恨目标。牌桌与 AI 从同一份按席裁剪的数据取值。
 use crate::{actions::OptionMove, cards::*, state::*};
+use crate::cards::item;
 use alloc::{collections::BTreeMap, format, string::String, vec, vec::Vec};
 use plugin_sdk::abi::*;
 use serde_json::{Value, json};
@@ -230,12 +231,14 @@ impl Board {
     pub fn project(&self, viewer: &ViewerContext) -> ProjectedView {
         let seat = self.viewer_seat(viewer);
         let menu = seat.map(|s| self.choices(s)).unwrap_or_default();
-        let (actions, selectors) =
+        let actions =
             action_schemas(&menu, |field, value| self.option_title(seat, field, value));
-        let mut ui = vec![UiDirective::NamedSandboxPanel {
-            panel_id: "boat".into(),
-        }];
-        ui.extend(selectors);
+        let mut ui = vec![layout(
+            plugin_sdk::abi::item(StageComponent::NamedSandboxPanel {
+                panel_id: "boat".into(),
+            })
+            .height(auto()),
+        )];
         if let Some(s) = seat
             && let Some(p) = self.crew.get(s)
         {
@@ -289,7 +292,7 @@ impl Board {
 fn action_schemas(
     menu: &[OptionMove],
     title_for: impl Fn(&str, &Value) -> String,
-) -> (Vec<AllowedAction>, Vec<UiDirective>) {
+) -> Vec<AllowedAction> {
     struct Group<'a> {
         kind: &'static str,
         label: &'static str,
@@ -315,7 +318,6 @@ fn action_schemas(
             }
         }
     }
-    let mut ui = vec![];
     let mut actions = Vec::new();
     for Group {
         kind,
@@ -323,18 +325,6 @@ fn action_schemas(
         fields,
     } in groups
     {
-        if let Some(targets) = fields.get("target_id") {
-            ui.push(UiDirective::TargetSelector {
-                action_type: kind.into(),
-                target_ids: targets
-                    .iter()
-                    .filter_map(|v| v.as_str().map(Into::into))
-                    .collect(),
-                min_targets: 1,
-                max_targets: 1,
-                confirm: true,
-            });
-        }
         let required = fields.keys().copied().collect::<Vec<_>>();
         let mut properties = BTreeMap::new();
         for (field, values) in fields {
@@ -356,5 +346,5 @@ fn action_schemas(
             payload_schema: json!({"type":"object","additionalProperties":false,"required":required,"properties":properties}),
         });
     }
-    (actions, ui)
+    actions
 }

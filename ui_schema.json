@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.2",
+  "schema_version": "1.3",
   "phase_labels": {
     "supply": "分配补给",
     "action": "船员行动",
@@ -172,11 +172,10 @@
   },
   "components": [
     {
-      "component": "sandbox_panel"
+      "component": "layout"
     },
     {
-      "component": "target_selector",
-      "action_types": ["swap", "steal", "heal", "eat", "water", "buoy", "trade_with"]
+      "component": "sandbox_panel"
     },
     {
       "component": "secret_drawer"

@@ -894,8 +894,23 @@ function animateDraw(previous) {
     ], { duration: 360, easing: 'ease-out' })
   }
 }
+let autoHeight = false
+function reportHeight() {
+  if (!autoHeight) return
+  const height = Math.ceil(root.getBoundingClientRect().height)
+  if (Number.isFinite(height) && height > 0) {
+    parent.postMessage({ type: 'resize', height }, '*')
+  }
+}
 window.addEventListener('message', ({ source, data }) => {
-  if (source !== parent || data?.type !== 'view_sync' || !data.view) return
+  if (source !== parent || !data) return
+  if (data.type === 'layout_mode') {
+    autoHeight = data.height === 'auto'
+    document.documentElement.classList.toggle('allocated', !autoHeight)
+    if (autoHeight) reportHeight()
+    return
+  }
+  if (data.type !== 'view_sync' || !data.view) return
   const prev = view
   const wasReadOnly = readOnly
   view = data.view
@@ -921,10 +936,9 @@ window.addEventListener('message', ({ source, data }) => {
   renderCards()
   renderControls()
   renderResults(state)
+  reportHeight()
   if (animate) animateDraw(prev)
   if (!ceremonyActive && shouldAutoCeremony()) void startCeremony()
 })
-new ResizeObserver(() => {
-  parent.postMessage({ type: 'resize', height: Math.ceil(root.getBoundingClientRect().height) }, '*')
-}).observe(root)
+new ResizeObserver(reportHeight).observe(root)
 parent.postMessage({ type: 'ready' }, '*')
