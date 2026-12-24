@@ -164,26 +164,39 @@ function actionButton(action, preset = {}) {
 function choose(action, preset) {
   if (draft.busy || !actions().some(a => a.action_type === action.action_type)) return
   const payload = { ...preset }
-  const send = () => {
-    if (draft.update(action.action_type, payload)) dialog.close()
-  }
   const fields = Object.entries(action.payload_schema.properties)
-  if (fields.every(([key]) => key in preset)) return send()
+  function complete() {
+    if (!fields.every(([key]) => Object.hasOwn(payload, key))) return false
+    if (draft.update(action.action_type, payload)) dialog.close()
+    return true
+  }
   const form = element('div', undefined, 'form')
   for (const [key, schema] of fields) {
-    const label = element('label', schema.title)
-    const select = element('select')
+    // 从角色或牌面进入时沿用点选对象，只有多个候选的字段才需要玩家选择。
     const choices = schema.oneOf || schema.enum.map(value => ({ const: value, title: String(value) }))
-    for (const option of choices) select.append(element('option', option.title))
-    const old = draft.state.action_type === action.action_type ? draft.state.payload?.[key] : undefined
-    select.selectedIndex = Math.max(0, choices.findIndex(c => c.const === (preset[key] ?? old)))
-    select.onchange = () => { payload[key] = choices[select.selectedIndex].const }
-    select.onchange()
-    label.append(select)
-    form.append(label)
+    if (choices.length === 1) payload[key] = choices[0].const
+    if (Object.hasOwn(payload, key)) {
+      const selected = choices.find(c => c.const === payload[key])
+      form.append(element('p', schema.title + ' · ' + selected.title))
+      continue
+    }
+    const group = element('div', undefined, 'options')
+    group.setAttribute('role', 'group')
+    group.setAttribute('aria-label', schema.title)
+    for (const option of choices) {
+      const pick = button(option.title, () => {
+        payload[key] = option.const
+        for (const btn of group.children) btn.setAttribute('aria-pressed', String(btn === pick))
+        complete()
+      }, 'action')
+      pick.setAttribute('aria-pressed', 'false')
+      group.append(pick)
+    }
+    const section = element('section', schema.title)
+    section.append(group)
+    form.append(section)
   }
-  form.append(button('预填' + action.label, send, 'action'))
-  openDetail(action.label, form)
+  if (!complete()) openDetail(action.label, form)
 }
 function renderControls() {
   const bar = byId('commands')
@@ -203,10 +216,12 @@ function renderControls() {
 }
 
 /** 同一张物资可能有多个用途；只展示本次动作枚举中明确包含它的选项。 */
-function shortcuts(field, value) {
+function matchingActions(field, value) {
   if (value == null) return []
   return actions().filter(a => a.payload_schema.properties[field]?.oneOf?.some(c => c.const === value))
-    .map(a => actionButton(a, { [field]: value }))
+}
+function shortcuts(field, value) {
+  return matchingActions(field, value).map(a => actionButton(a, { [field]: value }))
 }
 function reveal(card, context = '', extra = []) {
   const info = element('div', undefined, 'info')
@@ -437,7 +452,15 @@ function renderCards() {
   hand.classList.toggle('spread', count <= 4)
   for (const [i, card] of zone.cards.entries()) {
     const name = zone.id === 'courses' ? '航线 ' + (i + 1) : card.alt
-    const face = button('', () => reveal(card, zone.label), 'face')
+    const face = button('', () => {
+      // 补给和航线只有一种用途时点牌即选，再点已选牌可查看详情。划船仍需选择去向。
+      if (zone.slot === 'choices' && card.pick && !face.classList.contains('picked') && !draft.busy) {
+        const { field, value } = card.pick
+        const matches = matchingActions(field, value)
+        if (matches.length === 1) return choose(matches[0], { [field]: value })
+      }
+      reveal(card, zone.label)
+    }, 'face')
     const art = supplies.indexOf(card.asset_id.slice(5).replace(/^painting-.*/, 'painting'))
     const angle = (i - (count - 1) / 2) * (count <= 2 ? 5 : 3)
     face.style.setProperty('--tilt', angle + 'deg')
