@@ -450,7 +450,7 @@ fn unified_panel_keeps_native_actions_for_each_seat() {
         "component": "layout",
         "root": {
             "kind": "item",
-            "height": "auto",
+            "height": {"vh": 78},
             "content": { "component": "sandbox_panel", "panel_id": "boat" }
         }
     });

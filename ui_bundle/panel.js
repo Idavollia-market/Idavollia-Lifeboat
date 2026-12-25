@@ -367,7 +367,7 @@ function paginate(hand) {
   pager.append(prev, label, next)
   hand.after(pager)
   function layout(delta = 0) {
-    const capacity = Math.max(1, Math.min(8, Math.floor((hand.clientWidth - 16) / 78)))
+    const capacity = Math.max(1, Math.min(8, Math.floor((hand.clientWidth - 16) / (window.innerHeight <= 550 ? 72 : 78))))
     const count = hand.childElementCount
     const maxStart = Math.floor((count - 1) / capacity) * capacity
     start = Math.min(maxStart, Math.max(0, (Math.floor(start / capacity) + delta) * capacity))
@@ -653,6 +653,7 @@ async function startCeremony({ replay = false } = {}) {
   const state = view.public_state
   seenCeremony.add(view.room_id + ':' + view.viewer_id)
   ceremonyActive = true
+  document.scrollingElement.scrollTop = 0
   hideSecrets()
   if (dialog.open) dialog.close()
   sceneEl.classList.add('ceremony-open')
@@ -788,7 +789,7 @@ async function startCeremony({ replay = false } = {}) {
   const rels = relations()
   if (rels.length) {
     ceremonyStep.textContent = '你的秘密牵绊已送达'
-    ceremonySub.textContent = '仅你本人可见 · 对局中可随时在左下角按住查看'
+    ceremonySub.textContent = '仅你本人可见 · 入座后按住“查看爱恨”可再次查看'
     ceremonyRelations.replaceChildren()
     ceremonyRelations.hidden = false
     const relCards = rels.map(rel => {
@@ -831,7 +832,9 @@ async function startCeremony({ replay = false } = {}) {
         resolve()
       }
       ceremonyCancel = proceed
-      ceremonyFoot.replaceChildren(button('立即登船入座', proceed, 'ceremony-cta'))
+      const board = button('立即登船入座', proceed, 'ceremony-cta')
+      ceremonyFoot.replaceChildren(board)
+      ceremonyEl.scrollTop = 0
       const id = setTimeout(() => {
         ceremonyTimers.delete(id)
         proceed()

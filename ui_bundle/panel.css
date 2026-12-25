@@ -668,3 +668,46 @@ th,tbody tr:first-child { color:var(--gold) }
   .seat,.face,.draw-card,.draw-inner,.rel-inner { transition:none }
   .draw-card.pickable .draw-back,.seat.landed,#secret.secret-ping { animation:none }
 }
+/* 仪式单独占据面板。为目标和登船按钮留出固定行，角色多时仅卷动牌列。 */
+html.allocated .scene.ceremony-open {height:100dvh;min-height:0}
+html.allocated #ceremony {grid-template-rows:auto minmax(0,1fr) auto auto;gap:7px;padding:42px 12px 10px}
+html.allocated .ceremony-spread {max-height:100%;overflow:auto;scrollbar-width:thin;padding:8px}
+html.allocated .ceremony-foot {grid-row:4;min-height:0}
+html.allocated .ceremony-relations {grid-row:3}
+html.allocated .ceremony-head {align-items:center}
+html.allocated .ceremony-kicker {display:none}
+html.allocated .ceremony-cta {padding:7px 24px;font-size:16px}
+html.allocated #peek {position:fixed;inset:50% auto auto 50%;transform:translate(-50%,-50%);max-width:96vw;max-height:88vh;z-index:12}
+html.allocated #peek img {width:min(31vw,30vh,170px)}
+html.allocated .scene:not(.ceremony-open) {grid-template-rows:auto auto auto 1fr;min-height:100dvh;overflow:visible}
+html.allocated header {padding-block:42px 5px}
+html.allocated #boat {padding:8px 0}
+html.allocated #secret {align-self:start;padding:8px 4px}
+@media(max-height:550px) {
+  html.allocated #crew {max-width:calc(var(--count) * 21vh)}
+  html.allocated header {padding-top:38px}
+  html.allocated #crew .portrait {width:min(100%,15vh);justify-self:center}
+  html.allocated #phase {font-size:17px}
+  html.allocated #status {padding:2px 4%}
+  html.allocated #boat {padding:5px 0}
+  html.allocated .backs .tile {width:min(40%,10vh)}
+  html.allocated .pile .tile {width:min(50%,12vh)}
+  html.allocated .hand {--width:22vh;padding-block:8px}
+  html.allocated .deck {padding-block:2px}
+  html.allocated .tabs {margin:0;font-size:13px}
+  html.allocated .pager button {font-size:21px}
+  html.allocated .face {max-width:17vh}
+  html.allocated #commands {gap:4px;font-size:14px}
+  html.allocated #ceremony-step {font-size:18px}
+  html.allocated #ceremony-sub {font-size:12px}
+  html.allocated .ceremony-spread {width:min(98%,calc(var(--draw-count) * 26vh))}
+  html.allocated #ceremony:has(.ceremony-relations:not([hidden])) .ceremony-spread {
+    grid-template-columns:repeat(var(--draw-count),minmax(0,1fr));
+    width:min(98%,calc(var(--draw-count) * 20vh))
+  }
+  html.allocated .rel-card {height:clamp(62px,18vh,86px);width:min(42vw,256px)}
+}
+@media(max-width:520px) {
+  html.allocated .rel-front img,.rel-note {display:none}
+  html.allocated .rel-card {width:42vw;height:68px}
+}

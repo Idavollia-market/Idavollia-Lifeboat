@@ -237,7 +237,7 @@ impl Board {
             plugin_sdk::abi::item(StageComponent::NamedSandboxPanel {
                 panel_id: "boat".into(),
             })
-            .height(auto()),
+            .height(vh(78)),
         )];
         if let Some(s) = seat
             && let Some(p) = self.crew.get(s)
