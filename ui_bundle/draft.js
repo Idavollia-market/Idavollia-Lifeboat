@@ -6,10 +6,16 @@ window.connectDraft = function (refresh) {
     onState(next) {
       if (readOnly) return
       state = next
-      refresh(state, next.action_type && next.ready ? '已预填，请在底部行动浮条确认' : '')
+      // 只为本次点选对应的草稿聚焦一次，避免改选或忙碌回显时抢走焦点。
+      if (latest && !latest.focused && next.ready && !next.busy && next.draft_id &&
+          next.action_type === latest.type &&
+          Object.entries(latest.payload).every(([key, value]) => next.payload?.[key] === value)) {
+        latest.focused = actions.confirm()
+      }
+      refresh(state, '')
     },
     onResult(result) {
-      if (!latest || result.request_id !== latest) return
+      if (!latest || result.request_id !== latest.id) return
       latest = undefined
       if (!result.ok && !['已取消', '草稿已替换', '当前行动已失效'].includes(result.error)) {
         refresh(state, result.error || '请检查行动浮条')
@@ -34,7 +40,7 @@ window.connectDraft = function (refresh) {
       const offer = view?.allowed_actions.find(a => a.action_type === type)
       if (readOnly || state.busy || !offer || offer.payload_schema?.['x-channel']) return
       const id = actions.update(type, payload)
-      if (id) latest = id
+      if (id) latest = { id, type, payload }
       return id
     },
   }
